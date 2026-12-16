@@ -15,5 +15,6 @@
   document.getElementById("close-chat").addEventListener("click",()=>{panel.hidden=true;closedPanel.hidden=false;document.getElementById("reopen-chat").focus()});
   document.getElementById("reopen-chat").addEventListener("click",()=>{closedPanel.hidden=true;panel.hidden=false;input.focus()});
   function updateNetworkState(){if(navigator.onLine)setState("idle","اتصال اینترنت برقرار است؛ سرویس پاسخ‌گویی در مرحله بعد فعال می‌شود.");else setState("offline");updateComposer()}
+  window.addEventListener("remotevm-support:state",event=>{const detail=event.detail;if(detail&&typeof detail.state==="string")setState(detail.state,typeof detail.message==="string"?detail.message:undefined)});
   window.addEventListener("online",updateNetworkState);window.addEventListener("offline",updateNetworkState);updateNetworkState();updateComposer();
 })();
