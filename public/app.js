@@ -32,6 +32,8 @@
     "http://localhost:8787"
   ]);
   let parentOrigin = null;
+  const conversationHistory = [];
+  let pendingController = null;
 
   if (embedMode && requestedParentOrigin) {
     try {
@@ -62,7 +64,7 @@
   function updateComposer() {
     const length = input.value.length;
     characterCount.textContent = faNumber.format(length) + " / " + faNumber.format(1000);
-    sendButton.disabled = input.value.trim().length === 0 || !navigator.onLine;
+    sendButton.disabled = input.value.trim().length === 0 || !navigator.onLine || Boolean(pendingController);
     input.style.height = "auto";
     input.style.height = Math.min(input.scrollHeight, 112) + "px";
   }
@@ -81,16 +83,55 @@
     messageList.parentElement.scrollTop = messageList.parentElement.scrollHeight;
   }
 
-  function submitMessage(text) {
+  async function submitMessage(text) {
     const message = text.trim();
-    if (!message || message.length > 1000 || !navigator.onLine) return;
+    if (!message || message.length > 1000 || !navigator.onLine || pendingController) return;
+
     welcome.hidden = true;
     addMessage("user", message, "شما");
-    addMessage("notice", "پیام در این پیش‌نمایش فقط در همین صفحه نمایش داده می‌شود. اتصال به دستیار و دریافت پاسخ در مرحله P4 فعال خواهد شد.", "وضعیت نسخه آزمایشی");
     input.value = "";
+    pendingController = new AbortController();
+    setState("loading", "در حال دریافت پاسخ...");
     updateComposer();
-    setState("idle", "رابط آماده است؛ سرویس پاسخ‌گویی هنوز متصل نشده است.");
-    input.focus();
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message, history: conversationHistory.slice(-6) }),
+        signal: pendingController.signal
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const errors = {
+          rate_limited: "تعداد درخواست‌ها زیاد است. کمی بعد دوباره تلاش کنید.",
+          service_not_configured: "سرویس پاسخ‌گویی هنوز پیکربندی نشده است.",
+          upstream_timeout: "پاسخ‌گویی بیش از حد طول کشید. دوباره تلاش کنید.",
+          upstream_unavailable: "ارتباط با سرویس پاسخ‌گویی برقرار نشد.",
+          upstream_error: "سرویس پاسخ‌گویی موقتاً خطا داد."
+        };
+        throw new Error(errors[result.error] || "در دریافت پاسخ مشکلی پیش آمد. دوباره تلاش کنید.");
+      }
+      if (typeof result.reply !== "string" || !result.reply.trim()) {
+        throw new Error("پاسخ معتبر از سرویس دریافت نشد.");
+      }
+      conversationHistory.push(
+        { role: "user", content: message },
+        { role: "assistant", content: result.reply }
+      );
+      if (conversationHistory.length > 6) conversationHistory.splice(0, conversationHistory.length - 6);
+      addMessage("assistant", result.reply, "پشتیبانی RemoteVM");
+      setState("idle", "پاسخ دریافت شد.");
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        addMessage("notice", error.message || "در دریافت پاسخ مشکلی پیش آمد.", "خطا");
+        setState("error", "در دریافت پاسخ مشکلی پیش آمد.");
+      }
+    } finally {
+      pendingController = null;
+      updateComposer();
+      if (navigator.onLine) input.focus();
+    }
   }
 
   composer.addEventListener("submit", event => {
@@ -114,11 +155,15 @@
   });
 
   document.getElementById("new-chat").addEventListener("click", () => {
+    if (pendingController) pendingController.abort();
+    pendingController = null;
+    conversationHistory.length = 0;
     messageList.replaceChildren();
     input.value = "";
     welcome.hidden = false;
     updateComposer();
     setState(navigator.onLine ? "idle" : "offline");
+    updateComposer();
     input.focus();
   });
 
@@ -140,7 +185,7 @@
 
   function updateNetworkState() {
     if (navigator.onLine) {
-      setState("idle", "اتصال اینترنت برقرار است؛ سرویس پاسخ‌گویی در مرحله بعد فعال می‌شود.");
+      setState("idle", "اتصال اینترنت برقرار است.");
     } else {
       setState("offline");
     }
