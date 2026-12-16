@@ -39,10 +39,16 @@ Knowledge Base در فایل Markdown نسخه‌بندی می‌شود. در ن
 
 Durable Objects گزینه پیشنهادی برای شمارنده دقیق و هماهنگ per-session است. Workers Rate Limiting API فقط لایه تقریبی مکمل برای مهار flood خواهد بود و نباید به‌عنوان سهمیه سخت و سراسری تلقی شود. اعداد و retention تا تعیین budget نهایی نمی‌شوند.
 
-### D-008 — اسکلت P1
-وضعیت: ایجاد شده؛ پذیرش runtime معلق است.
 
-اسکلت اولیه شامل Wrangler config، Worker health endpoint، Static Assets placeholder، پوشه Knowledge Base، تست‌های Node.js و نمونه متغیر محیطی بدون Secret است. هیچ اتصال OpenRouter یا deployment انجام نشده است.
+### D-008 — اسکلت P1
+وضعیت: پذیرفته‌شده — 2026-12-17
+
+مالک نصب dependencies، اجرای چهار تست اولیه، بررسی Syntax، راه‌اندازی Wrangler Dev و دریافت پاسخ Health و صفحه Static Assets را در مرورگر تأیید کرده است. این پذیرش فقط محیط محلی را پوشش می‌دهد؛ deployment یا تنظیمات Production را تأیید نمی‌کند.
+
+### D-009 — رابط P2 مستقل و بدون اتصال Backend
+وضعیت: پیاده‌سازی‌شده؛ پذیرش بصری نهایی در انتظار تست مالک
+
+رابط در فایل‌های `public/index.html`، `public/styles.css` و `public/app.js` پیاده‌سازی می‌شود. CSS و JS از HTML جدا هستند و هیچ API call یا اتصال OpenRouter در این فاز وجود ندارد. پیام‌های واردشده فقط در DOM و حافظه همان صفحه باقی می‌مانند و با شروع گفتگوی جدید پاک می‌شوند. وضعیت‌های loading، streaming، error و offline برای اتصال آینده آماده شده‌اند. رویداد سفارشی `remotevm-support:state` امکان تغییر وضعیت UI را برای مرحله P4 فراهم می‌کند؛ این رویداد هیچ پیام شبکه‌ای ارسال نمی‌کند.
 
 ## موارد باز برای P0
 
