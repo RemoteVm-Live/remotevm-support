@@ -24,6 +24,7 @@
 
   const params = new URLSearchParams(window.location.search);
   const embedMode = params.get("embed") === "1" && window.parent !== window;
+  if (embedMode) document.documentElement.classList.add("is-embedded");
   const requestedParentOrigin = params.get("parentOrigin");
   const allowedParentOrigins = new Set([
     "https://remotevm.ir",
