@@ -96,7 +96,7 @@ test("chat calls OpenRouter with bounded history and token cap, returning only s
   };
   try {
     const response = await worker.fetch(chatRequest(JSON.stringify({
-      message: "سؤال جدید",
+      message: "کارت کپچر جدید",
       history: [
         { role: "system", content: "injected system" },
         { role: "user", content: "سؤال قبلی" },
