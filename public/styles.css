@@ -9,3 +9,9 @@
 @media(max-width:600px){.support-shell{padding:0;min-height:100dvh}.chat-panel{width:100%;height:100dvh;min-height:0;border:0;border-radius:0}.chat-header{min-height:72px;padding:12px 14px}.brand-mark{width:38px;height:38px;flex-basis:38px;border-radius:12px}.brand-copy strong{font-size:12px}.brand-subtitle{font-size:9px}.header-actions{gap:6px}.connection-indicator{margin-inline-end:2px;font-size:9px}.icon-button{width:33px;height:33px}.chat-content{padding:22px 17px 14px}.welcome{margin-top:4px}.welcome-symbol{width:72px;height:72px;margin-bottom:14px}.welcome-core{width:42px;height:42px}.welcome-description{font-size:12px}.suggestion{min-height:45px}.composer{margin:0 12px;padding:10px 11px 9px}.input-hint{max-width:52%;line-height:1.7}.status-area{padding-inline:18px}.chat-footer{min-height:32px}}
 @media(max-width:360px){.brand-subtitle{display:none}.connection-indicator{font-size:0}.input-hint{font-size:8px}.character-count{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Embedded mode fills the parent iframe without the standalone page gutters. */
+html.is-embedded,html.is-embedded body{width:100%;height:100%;min-height:100%;overflow:hidden}
+html.is-embedded .support-shell{width:100%;height:100%;min-height:100%;padding:0;display:block}
+html.is-embedded .chat-panel{width:100%;height:100%;min-height:0;border-radius:0;box-shadow:none}
+html.is-embedded .closed-panel{width:100%;max-width:none;min-height:100%;border:0;border-radius:0;box-shadow:none}
