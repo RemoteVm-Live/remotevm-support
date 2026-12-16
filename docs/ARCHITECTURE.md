@@ -82,6 +82,7 @@ Loader:
 4. در P5 بخش‌های مرتبط Knowledge Base به درخواست افزوده خواهند شد؛ در P4 هنوز KB متصل نیست.
 5. Worker system prompt محدود و history پاک‌سازی‌شده را می‌سازد.
 6. Worker با Secret سمت سرور به OpenRouter Chat Completions درخواست JSON غیر-streaming می‌دهد.
+7. برای پرسش‌های دارای دانش محصول معتبر، Worker کارت‌های ساختاریافته را با شناسه، مشخصات تأییدشده و لینک رسمی کاتالوگ برمی‌گرداند؛ UI فقط با DOM API و لینک‌های HTTPS روی `remotevm.ir` کارت را رندر می‌کند.
 7. پاسخ و usage محدود و کنترل‌شده به UI برمی‌گردند؛ خطاهای upstream عمومی‌سازی می‌شوند و body Provider افشا نمی‌شود.
 
 محدودیت‌های پیاده‌سازی فعلی P4 (موقت و غیر Production):
@@ -105,3 +106,12 @@ Loader:
 - logها نباید متن کامل پیام یا اطلاعات شخصی غیرضروری را ثبت کنند.
 - پیام کاربر برای پردازش به OpenRouter ارسال می‌شود؛ این موضوع باید پیش از انتشار در Privacy Policy سایت توضیح داده شود.
 - retention و سیاست پردازش OpenRouter باید پیش از production بررسی شود.
+
+
+## 9. امنیت دامنه و کارت محصول — P6
+
+- Host allowlist: `support.remotevm.ir` و `remotevm-support.hutaraa.workers.dev`؛ Hostهای دیگر با 404 رد می‌شوند.
+- Parent-origin allowlist: apex، `www`، تمام زیردامنه‌های HTTPS در `remotevm.ir` و Origin دقیق workers.dev. wildcard زیردامنه apex را شامل نمی‌شود؛ apex جداگانه مجاز است.
+- `POST /api/chat` نیازمند Origin دقیقاً هم‌مبدأ با Worker است؛ این کنترل CSRF/مرورگر است و احراز هویت در برابر کلاینتی که Header جعل می‌کند محسوب نمی‌شود.
+- CSP `frame-ancestors` برای HTML، به‌همراه `X-Content-Type-Options`، `Referrer-Policy` و `Permissions-Policy` اعمال می‌شود.
+- کارت‌های محصول داده ثابت و ساختاریافته‌اند؛ فقط وقتی Knowledge Base با موفقیت بارگذاری و بخش مرتبط پیدا شود برگردانده می‌شوند. قیمت زنده و URL تصویر حدس زده نمی‌شود.
