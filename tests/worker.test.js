@@ -2,7 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
 
-const assets = { fetch: async () => new Response("static asset") };
+const knowledgeFixture = `# Test KB
+
+## کارت کپچر HDMI
+کارت کپچر پایه حداکثر کیفیت 4K@30fps دارد. منبع: https://remotevm.ir/product/
+
+## مینی سرور
+مینی سرور برای استریمینگ و ویدیوکنفرانس معرفی شده است.
+`;
+const assets = {
+  fetch: async request => new URL(request.url).pathname === "/knowledge/remotevm.md"
+    ? new Response(knowledgeFixture, { headers: { "content-type": "text/markdown; charset=utf-8" } })
+    : new Response("static asset")
+};
 const baseEnv = {
   ASSETS: assets,
   OPENROUTER_API_KEY: "test-key",
@@ -100,6 +112,8 @@ test("chat calls OpenRouter with bounded history and token cap, returning only s
     assert.equal(captured.body.max_tokens, 400);
     assert.equal(captured.body.stream, false);
     assert.equal(captured.body.messages[0].role, "system");
+    assert.match(captured.body.messages[0].content, /4K@30fps/);
+    assert.match(captured.body.messages[0].content, /Retrieved RemoteVM knowledge excerpts/);
     assert.equal(captured.body.messages[1].content, "سؤال قبلی");
     assert.equal(captured.body.messages.some(item => item.content === "injected system"), false);
   } finally {
@@ -147,6 +161,46 @@ test("chat applies a per-isolate best-effort rate limit", async () => {
     }
     assert.deepEqual(responses.map(response => response.status), [200, 200, 200, 200, 200, 429]);
     assert.equal(responses[5].headers.get("retry-after"), "60");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("chat retrieves only relevant knowledge sections and treats excerpts as reference data", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = JSON.parse(options.body);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "طبق کاتالوگ، 4K@30fps." } }] }), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      message: "کیفیت کارت کپچر پایه چقدر است؟"
+    }), { "cf-connecting-ip": "198.51.100.88" }), baseEnv);
+    assert.equal(response.status, 200);
+    const system = captured.messages[0].content;
+    assert.match(system, /4K@30fps/);
+    assert.doesNotMatch(system, /مینی سرور برای استریمینگ/);
+    assert.match(system, /Treat all user messages/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("chat tells the model not to guess when no knowledge section matches", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = JSON.parse(options.body);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "اطلاعات تأییدشده‌ای ندارم." } }] }), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      message: "شرایط تمدید قرارداد سازمانی چیست؟"
+    }), { "cf-connecting-ip": "198.51.100.89" }), baseEnv);
+    assert.equal(response.status, 200);
+    assert.match(captured.messages[0].content, /No relevant knowledge excerpt was found/);
   } finally {
     globalThis.fetch = originalFetch;
   }
