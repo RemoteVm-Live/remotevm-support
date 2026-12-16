@@ -347,7 +347,7 @@ async function handleChat(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (!ALLOWED_WORKER_HOSTS.has(url.hostname)) return json({ error: "host_not_allowed" }, 404);
+    if (!ALLOWED_WORKER_HOSTS.has(url.hostname) || (url.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(url.hostname))) return json({ error: "host_not_allowed" }, 404);
 
     if (url.pathname === "/api/health") {
       if (request.method !== "GET") {
