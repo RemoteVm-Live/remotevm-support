@@ -98,7 +98,8 @@
   });
 
   window.addEventListener("message", event => {
-    const validOrigin = event.origin === supportOrigin || (isLocalSupportHost && event.origin === "null");\n    if (!frame || !validOrigin || event.source !== frame.contentWindow) return;
+    const validOrigin = event.origin === supportOrigin || (isLocalSupportHost && event.origin === "null");
+    if (!frame || !validOrigin || event.source !== frame.contentWindow) return;
     const data = event.data;
     if (
       !data ||
