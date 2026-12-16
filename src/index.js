@@ -337,7 +337,7 @@ async function handleChat(request, env) {
 
   return json({
     reply: answer.trim(),
-    products: selectProductCards(payload.message, payload.history),
+    products: knowledgeResult.status === "matched" ? selectProductCards(payload.message, payload.history) : [],
     usage: result.usage && typeof result.usage.total_tokens === "number"
       ? { total_tokens: result.usage.total_tokens }
       : null
