@@ -24,7 +24,7 @@ function normalizeKnowledgeText(value) {
   return value.toLowerCase()
     .replace(/[ي]/g, "ی")
     .replace(/[ك]/g, "ک")
-    .replace(/[^\\p{L}\\p{N}]+/gu, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
 
@@ -36,7 +36,7 @@ async function retrieveKnowledge(env, request, query) {
     const markdown = (await response.text()).slice(0, 30000);
     const sections = markdown.split(/(?=^## )/m).filter(section => section.startsWith("## "));
     const normalizedQuery = normalizeKnowledgeText(query);
-    const terms = [...new Set(normalizedQuery.split(/\\s+/).filter(term => term.length > 1))];
+    const terms = [...new Set(normalizedQuery.split(/\s+/).filter(term => term.length > 1))];
     if (!terms.length) return "";
 
     const ranked = sections.map((content, index) => {
@@ -56,7 +56,7 @@ async function retrieveKnowledge(env, request, query) {
       selected.push(excerpt);
       total += excerpt.length;
     }
-    return selected.join("\\n\\n");
+    return selected.join("\n\n");
   } catch {
     return "";
   }
