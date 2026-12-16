@@ -78,14 +78,36 @@ async function handleChat(request, env) {
     return json({ error: "payload_too_large" }, 413);
   }
 
-  let rawBody;
-  try {
-    rawBody = await request.text();
-  } catch {
-    return json({ error: "invalid_request" }, 400);
-  }
-  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-    return json({ error: "payload_too_large" }, 413);
+  let rawBody = "";
+  if (request.body) {
+    const reader = request.body.getReader();
+    const chunks = [];
+    let totalBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_BODY_BYTES) {
+          await reader.cancel();
+          return json({ error: "payload_too_large" }, 413);
+        }
+        chunks.push(value);
+      }
+    } catch {
+      return json({ error: "invalid_request" }, 400);
+    }
+    const bodyBytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bodyBytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    try {
+      rawBody = new TextDecoder("utf-8", { fatal: true }).decode(bodyBytes);
+    } catch {
+      return json({ error: "invalid_json" }, 400);
+    }
   }
 
   let payload;
