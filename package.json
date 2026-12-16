@@ -1,0 +1,16 @@
+{
+  "name": "remotevm-support",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "RemoteVM independent support widget and Cloudflare Worker",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test",
+    "check": "node --check src/index.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.36.0"
+  }
+}
