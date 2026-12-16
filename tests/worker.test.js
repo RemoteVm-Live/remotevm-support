@@ -31,7 +31,7 @@ test("GET /api/health returns a non-cacheable P4 health response", async () => {
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.deepEqual(await response.json(), {
-    status: "ok", service: "remotevm-support", stage: "P4-api"
+    status: "ok", service: "remotevm-support", stage: "P5-knowledge-base"
   });
 });
 
