@@ -15,13 +15,13 @@ test("P3 loader creates the iframe only after launcher interaction", () => {
 
 test("P3 loader restricts parent origins and validates message source", () => {
   assert.match(loader, /https:\/\/remotevm\.ir/);
-  assert.match(loader, /event\.origin !== supportOrigin/);
+  assert.match(loader, /event\.origin === supportOrigin/);\n  assert.match(loader, /isLocalSupportHost && event\.origin === "null"/);
   assert.match(loader, /event\.source !== frame\.contentWindow/);
   assert.doesNotMatch(loader, /postMessage\([^;]*,\s*["']\*["']\s*\)/);
 });
 
 test("P3 iframe uses a minimal sandbox and no device permissions", () => {
-  assert.match(loader, /allow-scripts allow-same-origin allow-forms/);
+  assert.match(loader, /allow-scripts allow-same-origin allow-forms/);\n  assert.match(loader, /isLocalSupportHost \? "allow-scripts allow-forms"/);
   assert.match(loader, /setAttribute\("allow", ""\)/);
   assert.doesNotMatch(loader, /allow="[^"]*(camera|microphone|geolocation)/i);
 });
