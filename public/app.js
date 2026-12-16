@@ -90,7 +90,8 @@
     welcome.hidden = true;
     addMessage("user", message, "شما");
     input.value = "";
-    pendingController = new AbortController();
+    const controller = new AbortController();
+    pendingController = controller;
     setState("loading", "در حال دریافت پاسخ...");
     updateComposer();
 
@@ -99,7 +100,7 @@
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ message, history: conversationHistory.slice(-6) }),
-        signal: pendingController.signal
+        signal: controller.signal
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -128,7 +129,7 @@
         setState("error", "در دریافت پاسخ مشکلی پیش آمد.");
       }
     } finally {
-      pendingController = null;
+      if (pendingController === controller) pendingController = null;
       updateComposer();
       if (navigator.onLine) input.focus();
     }
@@ -161,7 +162,6 @@
     messageList.replaceChildren();
     input.value = "";
     welcome.hidden = false;
-    updateComposer();
     setState(navigator.onLine ? "idle" : "offline");
     updateComposer();
     input.focus();
