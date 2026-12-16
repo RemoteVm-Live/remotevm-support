@@ -1,7 +1,7 @@
 # برنامه اجرایی پروژه RemoteVM Support
 
-آخرین بازبینی: 2026-12-16  
-وضعیت: **P0 — برنامه‌ریزی؛ بدون پیاده‌سازی**
+آخرین بازبینی: 2026-12-17  
+وضعیت: **P1 — اسکلت فنی ایجاد شده؛ اجرای محلی هنوز تأیید نشده است.**
 
 ## 1. هدف و محدوده
 
@@ -47,35 +47,43 @@
 
 ## 3. معماری انتشار
 
-پیشنهاد فعلی: یک Cloudflare Worker با Workers Static Assets که هم فایل‌های استاتیک رابط چت را ارائه می‌کند و هم مسیر API را اجرا می‌کند.
+معماری فنی انتخاب‌شده: یک Cloudflare Worker با Workers Static Assets که هم فایل‌های استاتیک رابط چت را ارائه می‌کند و هم مسیر API را اجرا می‌کند.
 
-- دامنه پیشنهادی رابط و API: `support.remotevm.ir`
+- دامنه هدف: `support.remotevm.ir` (مالک تأیید کرده Zone `remotevm.ir` در Cloudflare موجود است و به داشبورد دسترسی دارد؛ DNS و Custom Domain هنوز در داشبورد بررسی/تنظیم نشده‌اند).
 - مسیر رابط: `/`
 - مسیر API: `/api/chat`
+- Health check مرحله P1: `GET /api/health`
 - مخزن GitHub: `RemoteVm-Live/remotevm-support`
-- اتصال Git و انتشار: Cloudflare Workers Builds، پس از تأیید دسترسی و تنظیمات حساب.
-- کلید OpenRouter فقط در Secret سمت Cloudflare.
+- اتصال Git و انتشار: Cloudflare Workers Builds؛ نیازمند تأیید نصب/مجوز GitHub App.
+- کلید OpenRouter فقط در Secret سمت Cloudflare؛ در P1 هیچ کلید واقعی تعریف نشده است.
 
-این طرح نسبت به Pages + API روی دو Origin، پیکربندی و CORS را ساده‌تر می‌کند. تصمیم نهایی پس از P0 و بررسی حساب Cloudflare تثبیت می‌شود.
+این طرح نسبت به Pages + API روی دو Origin، پیکربندی و CORS را ساده‌تر می‌کند.
 
 ## 4. مراحل اجرایی و دروازه‌های پذیرش
 
 ### P0 — تثبیت نیازمندی‌ها و معماری
 - [x] ایجاد مخزن مستقل `remotevm-support`.
 - [x] ایجاد مستندات اولیه پروژه.
-- [ ] تأیید معماری Worker + Static Assets.
-- [ ] تأیید دامنه و دسترسی Cloudflare.
-- [ ] تعیین روش امن Rate Limit و حدود مصرف.
-- [ ] بازبینی منابع Knowledge Base و حل تعارض‌های محتوایی.
-- [ ] تأیید قرارداد Embed و پیام‌رسانی iframe.
-- **خروجی:** مشخصات فنی مورد تأیید؛ بدون کد اجرایی.
+- [x] انتخاب فنی معماری Worker + Static Assets.
+- [x] تأیید مالک مبنی بر وجود Zone و دسترسی داشبورد Cloudflare.
+- [x] تدوین طرح پیشنهادی Rate Limit ترکیبی (Durable Objects برای سهمیه دقیق نشست + Rate Limiting API برای مهار تقریبی).
+- [ ] بررسی واقعی DNS/Custom Domain و GitHub App در داشبورد.
+- [ ] تعیین اعداد نهایی rate limit و سقف هزینه پس از تعیین budget و بررسی هزینه Durable Objects.
+- [ ] بررسی تنظیمات واقعی OpenRouter Logging/ZDR و provider eligibility.
+- [ ] بازبینی صفحات اختصاصی محصولات و تأیید محتوای دقیق Knowledge Base.
+- [ ] تأیید Originهای نهایی iframe و قرارداد Embed.
+- **خروجی:** معماری فنی و گزارش ریسک ثبت شده؛ چند مورد عملیاتی/محتوایی هنوز باز است.
 
 ### P1 — اسکلت فنی و محیط توسعه
-- ایجاد ساختار فایل‌های widget، worker، knowledge و tests.
-- تعریف Wrangler config و دستورات توسعه محلی.
-- تعریف lint/test حداقلی و متغیرهای محیطی نمونه.
-- هیچ Secret واقعی در Git قرار نگیرد.
-- **پذیرش:** اجرای محلی و پاسخ health check بدون اتصال واقعی به مدل.
+- [x] ساخت ساختار اولیه `src/`، `public/`، `knowledge/` و `tests/`.
+- [x] افزودن `wrangler.jsonc` با Workers Static Assets و route کردن `/api/*` به Worker.
+- [x] افزودن دستورات npm برای dev، deploy، test و check.
+- [x] افزودن health endpoint بدون اتصال به مدل.
+- [x] افزودن تست‌های Node.js برای health، method rejection، unknown API و static asset passthrough.
+- [x] افزودن `.gitignore` و نمونه متغیر محلی بدون Secret واقعی.
+- [ ] نصب dependencies و اجرای `npm test`, `npm run check` و `npm run dev` در محیط محلی.
+- [ ] تأیید پاسخ health check از Wrangler dev.
+- **پذیرش:** پس از اجرای واقعی تست‌ها و health check؛ صرف ایجاد فایل‌ها به معنی پذیرش P1 نیست.
 
 ### P2 — رابط مستقل ویجت
 - پیاده‌سازی صفحه چت RTL و دسترس‌پذیر.
@@ -141,4 +149,4 @@
 
 ## 6. وضعیت کنونی
 
-در شروع پروژه فقط مستندات برنامه‌ریزی در مخزن ثبت شده‌اند. هیچ Frontend، Worker، API، Knowledge Base اجرایی، DNS یا Cloudflare deployment ایجاد نشده است.
+P1 scaffold در GitHub ایجاد شده است، اما هنوز در محیط محلی نصب یا اجرا نشده و هیچ تستی اجرا نشده است. هیچ Worker production، DNS record، Custom Domain، Secret یا Cloudflare deployment ایجاد نشده است.
