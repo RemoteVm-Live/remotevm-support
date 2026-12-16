@@ -248,3 +248,69 @@ test("chat never exposes the API key in the client response", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test("retrieval rejects weak unrelated keyword overlap", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = JSON.parse(options.body);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "پاسخ آزمایشی" } }] }), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      message: "آیا قرارداد سازمانی RemoteVM تمدید خودکار دارد؟"
+    }), { "cf-connecting-ip": "198.51.100.91" }), baseEnv);
+    assert.equal(response.status, 200);
+    assert.match(captured.messages[0].content, /No relevant knowledge excerpt was found/);
+    assert.doesNotMatch(captured.messages[0].content, /4K@30fps/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("retrieval uses prior user context for short follow-up questions", async () => {
+  const realKnowledge = await readFile(new URL("../public/knowledge/remotevm.md", import.meta.url), "utf8");
+  const realAssets = {
+    fetch: async request => new URL(request.url).pathname === "/knowledge/remotevm.md"
+      ? new Response(realKnowledge, { headers: { "content-type": "text/markdown; charset=utf-8" } })
+      : new Response("static asset")
+  };
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = JSON.parse(options.body);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "بله، طبق کاتالوگ..." } }] }), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      message: "با PS5 هم کار می‌کند؟",
+      history: [{ role: "user", content: "کارت کپچر HDMI با EDID می‌خواهم" }]
+    }), { "cf-connecting-ip": "198.51.100.92" }), { ...baseEnv, ASSETS: realAssets });
+    assert.equal(response.status, 200);
+    assert.match(captured.messages[0].content, /کارت کپچر HDMI با EDID/);
+    assert.match(captured.messages[0].content, /PlayStation 4\/5/);
+    assert.doesNotMatch(captured.messages[0].content, /No relevant knowledge excerpt was found/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("knowledge base load failures are distinguished from a valid no-match", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = JSON.parse(options.body);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "اطلاعات تأییدشده در دسترس نیست." } }] }), { status: 200 });
+  };
+  try {
+    const unavailableAssets = { fetch: async () => new Response("unavailable", { status: 503 }) };
+    const response = await worker.fetch(chatRequest(JSON.stringify({ message: "قیمت دقیق محصول چقدر است؟" }), {
+      "cf-connecting-ip": "198.51.100.93"
+    }), { ...baseEnv, ASSETS: unavailableAssets });
+    assert.equal(response.status, 200);
+    assert.match(captured.messages[0].content, /knowledge base could not be loaded/);
+    assert.doesNotMatch(captured.messages[0].content, /No relevant knowledge excerpt was found/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
