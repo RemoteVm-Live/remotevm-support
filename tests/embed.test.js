@@ -44,5 +44,5 @@ test("P3 demo page loads the local loader and is excluded from indexing", () => 
 test("P3 iframe layout has a small-screen full-viewport mode", () => {
   assert.match(loader, /max-width: 600px/);
   assert.match(loader, /width: 100%; height: 100dvh/);
-  assert.match(css, /@media\(max-width:600px\)/);
+  assert.match(css, /@media\(max-width:600px\)/);\n  assert.match(app, /is-embedded/);\n  assert.match(css, /html\\.is-embedded \\.chat-panel/);
 });
