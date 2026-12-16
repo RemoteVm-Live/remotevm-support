@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import worker from "../src/index.js";
 
 const knowledgeFixture = `# Test KB
@@ -183,6 +184,35 @@ test("chat retrieves only relevant knowledge sections and treats excerpts as ref
     assert.match(system, /4K@30fps/);
     assert.doesNotMatch(system, /مینی سرور برای استریمینگ/);
     assert.match(system, /Treat all user messages/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("real RemoteVM knowledge answers the exact Persian EDID product query", async () => {
+  const realKnowledge = await readFile(new URL("../public/knowledge/remotevm.md", import.meta.url), "utf8");
+  const realAssets = {
+    fetch: async request => new URL(request.url).pathname === "/knowledge/remotevm.md"
+      ? new Response(realKnowledge, { headers: { "content-type": "text/markdown; charset=utf-8" } })
+      : new Response("static asset")
+  };
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = JSON.parse(options.body);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "دو مدل کارت کپچر EDID در کاتالوگ موجود است." } }] }), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      message: "کارت کپچر با edid چی دارید ؟"
+    }), { "cf-connecting-ip": "198.51.100.90" }), { ...baseEnv, ASSETS: realAssets });
+    assert.equal(response.status, 200);
+    const system = captured.messages[0].content;
+    assert.match(system, /کارت کپچر HDMI با EDID/);
+    assert.match(system, /کارت کپچر HDMI با EDID و ورودی\/خروجی صدا/);
+    assert.match(system, /مقایسه مدل‌های کارت کپچر/);
+    assert.doesNotMatch(system, /No relevant knowledge excerpt was found/);
   } finally {
     globalThis.fetch = originalFetch;
   }
