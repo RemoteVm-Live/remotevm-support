@@ -18,7 +18,7 @@ const REQUEST_TIMEOUT_MS = 20000;
 const RATE_LIMIT_REQUESTS = 5;
 const RATE_LIMIT_WINDOW_MS = 60000;
 const MAX_KNOWLEDGE_CHARS = 7000;
-const MAX_KNOWLEDGE_SECTIONS = 3;
+const MAX_KNOWLEDGE_SECTIONS = 4;
 const ALLOWED_WORKER_HOSTS = new Set(["support.remotevm.ir", "remotevm-support.hutaraa.workers.dev", "localhost", "127.0.0.1"]);
 const FRAME_ANCESTORS = "'self' https://remotevm.ir https://www.remotevm.ir https://*.remotevm.ir https://remotevm-support.hutaraa.workers.dev http://localhost:8787 http://127.0.0.1:8787";
 function withSecurityHeaders(response) {
