@@ -1,7 +1,7 @@
 # برنامه اجرایی پروژه RemoteVM Support
 
 آخرین بازبینی: 2026-12-17  
-وضعیت: **P2 — رابط پیاده‌سازی شده؛ تأیید نهایی مرورگر موبایل و دسکتاپ باقی است.**
+وضعیت: **P3 — پیاده‌سازی اولیه Loader و قرارداد iframe انجام شده؛ پذیرش مرورگری و Originهای نهایی باز است.**
 
 ## 1. هدف و محدوده
 
@@ -49,13 +49,14 @@
 
 معماری فنی انتخاب‌شده: یک Cloudflare Worker با Workers Static Assets که هم فایل‌های استاتیک رابط چت را ارائه می‌کند و هم مسیر API را اجرا می‌کند.
 
-- دامنه هدف: `support.remotevm.ir` (مالک تأیید کرده Zone `remotevm.ir` در Cloudflare موجود است و به داشبورد دسترسی دارد؛ DNS و Custom Domain هنوز در داشبورد بررسی/تنظیم نشده‌اند).
+- دامنه هدف: `support.remotevm.ir` (Zone در Cloudflare موجود است؛ DNS و Custom Domain هنوز در داشبورد بررسی/تنظیم نشده‌اند).
 - مسیر رابط: `/`
+- مسیر Loader: `/embed.js`
 - مسیر API: `/api/chat`
 - Health check مرحله P1: `GET /api/health`
 - مخزن GitHub: `RemoteVm-Live/remotevm-support`
 - اتصال Git و انتشار: Cloudflare Workers Builds؛ نیازمند تأیید نصب/مجوز GitHub App.
-- کلید OpenRouter فقط در Secret سمت Cloudflare؛ در P1 هیچ کلید واقعی تعریف نشده است.
+- کلید OpenRouter فقط در Secret سمت Cloudflare؛ در P1 تا P3 هیچ کلید واقعی تعریف نشده است.
 
 این طرح نسبت به Pages + API روی دو Origin، پیکربندی و CORS را ساده‌تر می‌کند.
 
@@ -66,7 +67,6 @@
 - [x] ایجاد مستندات اولیه پروژه.
 - [x] انتخاب فنی معماری Worker + Static Assets.
 - [x] تأیید مالک مبنی بر وجود Zone و دسترسی داشبورد Cloudflare.
-- [x] تدوین طرح پیشنهادی Rate Limit ترکیبی (Durable Objects برای سهمیه دقیق نشست + Rate Limiting API برای مهار تقریبی).
 - [ ] بررسی واقعی DNS/Custom Domain و GitHub App در داشبورد.
 - [ ] تعیین اعداد نهایی rate limit و سقف هزینه پس از تعیین budget و بررسی هزینه Durable Objects.
 - [ ] بررسی تنظیمات واقعی OpenRouter Logging/ZDR و provider eligibility.
@@ -76,37 +76,38 @@
 
 ### P1 — اسکلت فنی و محیط توسعه
 - [x] ساخت ساختار اولیه `src/`، `public/`، `knowledge/` و `tests/`.
-- [x] افزودن `wrangler.jsonc` با Workers Static Assets و route کردن `/api/*` به Worker.
+- [x] افزودن Wrangler و Workers Static Assets.
 - [x] افزودن دستورات npm برای dev، deploy، test و check.
 - [x] افزودن health endpoint بدون اتصال به مدل.
 - [x] افزودن تست‌های Node.js برای health، method rejection، unknown API و static asset passthrough.
-- [x] افزودن `.gitignore` و نمونه متغیر محلی بدون Secret واقعی.
-- [x] نصب dependencies و اجرای `npm test` با نتیجه ۴ تست موفق (گزارش مالک، 2026-12-17).
-- [x] اجرای `npm run check` بدون خطا (گزارش مالک، 2026-12-17).
-- [x] اجرای `npm run dev` و تأیید پاسخ health check و Static Assets در مرورگر (گزارش مالک، 2026-12-17).
+- [x] نصب dependencies و اجرای چهار تست اولیه و بررسی Syntax (گزارش مالک، 2026-12-17).
+- [x] اجرای `npm run dev` و تأیید پاسخ health check و صفحه Static Assets (گزارش مالک، 2026-12-17).
 - **پذیرش:** PASS — Local Runtime Verification؛ تأییدشده توسط مالک.
 
 ### P2 — رابط مستقل ویجت
 - [x] پیاده‌سازی صفحه چت فارسی RTL و واکنش‌گرا.
-- [x] پیاده‌سازی حالت خالی، پیام‌های کاربر/اعلان، وضعیت‌های loading، streaming، error و offline.
-- [x] افزودن ورودی ۱۰۰۰ کاراکتری، شمارنده، ارسال با Enter و خط جدید با Shift+Enter.
-- [x] افزودن پرسش‌های پیشنهادی، شروع گفتگوی جدید و بستن/بازکردن پنل.
-- [x] جداسازی CSS و JS در فایل‌های مستقل زیر `public/`؛ بدون درخواست API و بدون اتصال OpenRouter.
-- [x] افزودن تست‌های ایستا برای قراردادهای اصلی UI و گسترش `npm run check` به اسکریپت رابط.
-- [ ] اجرای مجدد `npm test` و `npm run check` پس از دریافت commitهای P2.
-- [ ] بازبینی بصری و تعاملی در مرورگر دسکتاپ و موبایل.
-- **پذیرش:** پس از تست runtime و بررسی واقعی در دو اندازه نمایش؛ بدون درخواست به OpenRouter.
+- [x] افزودن ورودی ۱۰۰۰ کاراکتری، پرسش‌های پیشنهادی و کنترل‌های گفتگو.
+- [x] جداسازی CSS و JS؛ بدون درخواست API و بدون اتصال OpenRouter.
+- [x] اجرای تست خودکار: ۸ PASS و ۰ FAIL (گزارش مالک، 2026-12-17).
+- [ ] بازبینی تعاملی و بصری نهایی در مرورگر دسکتاپ و موبایل.
+- **پذیرش:** تست خودکار PASS؛ پذیرش دستی نهایی باز است.
 
 ### P3 — Embed Loader و قرارداد iframe
-- ایجاد Loader کوچک برای سایت میزبان.
-- ساخت دکمه شناور و ایجاد iframe فقط پس از کلیک.
-- تعیین اندازه، جایگاه، z-index و رفتار موبایل.
-- ارتباط با iframe فقط با origin دقیق و schema پیام مشخص.
-- **پذیرش:** تست مستقل در صفحه آزمایشی؛ بدون دستکاری مخزن اصلی سایت.
+- [x] افزودن Loader مستقل `public/embed.js`.
+- [x] ایجاد دکمه شناور accessible.
+- [x] ساخت iframe فقط پس از کلیک کاربر.
+- [x] محدودسازی parent Origin به allowlist و اعتبارسنجی `event.origin` و `event.source`.
+- [x] تعریف پیام‌های نسخه‌دار محدود `READY` و `CLOSE`؛ بدون wildcard target origin.
+- [x] افزودن sandbox و عدم اعطای camera/microphone/geolocation.
+- [x] افزودن صفحه آزمایشی مستقل `/embed-demo.html`.
+- [x] افزودن تست‌های قراردادی P3.
+- [ ] اجرای تست‌ها و Syntax check روی branch P3.
+- [ ] آزمایش واقعی در مرورگر دسکتاپ و موبایل، شامل lazy-load، باز/بستن و focus.
+- [ ] تأیید نهایی hostnameهای production و preview پیش از انتشار.
+- **پذیرش:** Implementation اولیه انجام شده؛ Runtime/Browser Acceptance باز است. سایت اصلی تغییر نکرده است.
 
 ### P4 — Worker و اتصال مدل
 - اعتبارسنجی method، content-type، payload و طول پیام.
-- CORS فقط در صورت نیاز واقعی؛ ترجیح معماری هم‌Origin برای API داخل iframe.
 - محدودیت نرخ درخواست، طول مکالمه و سقف توکن.
 - timeout، مدیریت خطا و قطع stream.
 - اتصال OpenRouter با Secret.
@@ -154,4 +155,4 @@
 
 ## 6. وضعیت کنونی
 
-P1 در محیط محلی توسط مالک تأیید شده است. P2 UI در مخزن پیاده‌سازی شده؛ تست‌های جدید و بررسی بصری موبایل/دسکتاپ هنوز باید روی checkout به‌روز اجرا شوند. هیچ Worker production، DNS record، Custom Domain، Secret یا Cloudflare deployment ایجاد نشده است.
+P1 در محیط محلی توسط مالک تأیید شده است. P2 تست خودکار موفق دارد، اما پذیرش بصری/تعاملی دستی هنوز باز است. P3 روی branch مستقل پیاده‌سازی اولیه شده و منتظر تست محلی و مرورگر است. هیچ Worker production، DNS record، Custom Domain، Secret یا Cloudflare deployment ایجاد نشده است.
