@@ -3,14 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
   <meta name="robots" content="noindex,nofollow">
-  <title>RemoteVM Support</title>
+  <meta name="description" content="پشتیبانی RemoteVM">
+  <title>پشتیبانی RemoteVM</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
 </head>
 <body>
-  <main>
-    <h1>RemoteVM Support</h1>
-    <p>محیط توسعه ویجت پشتیبانی آماده‌سازی شده است.</p>
-    <p>رابط چت در مرحله P2 پیاده‌سازی خواهد شد.</p>
+  <main class="support-shell" aria-label="پشتیبانی RemoteVM">
+    <section class="chat-panel" id="chat-panel" aria-label="گفتگو با پشتیبانی">
+      <header class="chat-header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="brand-copy">
+            <strong>پشتیبانی RemoteVM</strong>
+            <span class="brand-subtitle">راهنمای استفاده و پاسخ به پرسش‌ها</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span class="connection-indicator" id="connection-indicator"><span class="status-dot" aria-hidden="true"></span><span id="connection-label">آماده</span></span>
+          <button class="icon-button" id="new-chat" type="button" aria-label="شروع گفتگوی جدید" title="گفتگوی جدید"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button class="icon-button close-button" id="close-chat" type="button" aria-label="بستن گفتگو" title="بستن"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        </div>
+      </header>
+      <div class="chat-content" id="chat-content">
+        <section class="welcome" id="welcome">
+          <div class="welcome-symbol" aria-hidden="true"><div class="welcome-orbit orbit-one"></div><div class="welcome-orbit orbit-two"></div><div class="welcome-core"><span></span><span></span><span></span></div></div>
+          <p class="eyebrow">مرکز راهنمای RemoteVM</p>
+          <h1>چطور می‌توانیم<br><span>کمکتان کنیم؟</span></h1>
+          <p class="welcome-description">سؤال خود را درباره انتقال تصویر، تماس تصویری، تنظیمات یا محصولات RemoteVM مطرح کنید.</p>
+          <div class="suggestion-list" aria-label="پرسش‌های پیشنهادی">
+            <button class="suggestion" type="button" data-prompt="چطور اولین تماس تصویری را شروع کنم؟"><span>شروع تماس تصویری</span><span class="suggestion-arrow" aria-hidden="true">←</span></button>
+            <button class="suggestion" type="button" data-prompt="چطور تصویر OBS را به RemoteVM منتقل کنم؟"><span>اتصال OBS و انتقال تصویر</span><span class="suggestion-arrow" aria-hidden="true">←</span></button>
+            <button class="suggestion" type="button" data-prompt="برای کیفیت بهتر تصویر چه تنظیماتی پیشنهاد می‌شود؟"><span>بهینه‌سازی کیفیت تصویر</span><span class="suggestion-arrow" aria-hidden="true">←</span></button>
+          </div>
+        </section>
+        <section class="message-list" id="message-list" aria-label="پیام‌های گفتگو" aria-live="polite" aria-relevant="additions text"></section>
+      </div>
+      <div class="status-area" id="status-area" data-state="idle" role="status" aria-live="polite"><span class="status-spinner" aria-hidden="true"></span><span id="status-text">آماده دریافت پیام</span></div>
+      <form class="composer" id="composer">
+        <label class="sr-only" for="message-input">متن پیام شما</label>
+        <textarea id="message-input" name="message" rows="1" maxlength="1000" placeholder="پیام خود را بنویسید..." autocomplete="off"></textarea>
+        <div class="composer-footer"><span class="input-hint">برای ارسال Enter و برای رفتن به خط بعد Shift + Enter</span><div class="composer-actions"><span class="character-count" id="character-count">۰ / ۱۰۰۰</span><button class="send-button" id="send-button" type="submit" aria-label="ارسال پیام" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 8-16 8 3-8-3-8Zm3 8h13"/></svg><span>ارسال</span></button></div></div>
+      </form>
+      <footer class="chat-footer"><span>RemoteVM Support</span><span class="footer-separator" aria-hidden="true">•</span><span>نسخه آزمایشی رابط</span></footer>
+    </section>
+    <section class="closed-panel" id="closed-panel" hidden><div class="closed-mark" aria-hidden="true">×</div><h1>گفتگو بسته شد</h1><p>هر زمان به راهنمایی نیاز داشتید، می‌توانید گفتگو را دوباره باز کنید.</p><button class="primary-button" id="reopen-chat" type="button">باز کردن گفتگو</button></section>
   </main>
 </body>
 </html>
