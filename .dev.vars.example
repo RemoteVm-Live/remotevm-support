@@ -1,2 +1,3 @@
 # Local development only. Never commit real credentials.
 OPENROUTER_API_KEY=
+OPENROUTER_MODEL=
