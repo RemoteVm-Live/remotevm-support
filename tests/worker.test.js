@@ -113,8 +113,9 @@ test("chat maps provider errors and malformed responses without leaking provider
   try {
     const response = await worker.fetch(chatRequest(JSON.stringify({ message: "سلام" })), baseEnv);
     assert.equal(response.status, 502);
-    assert.deepEqual(await response.json(), { error: "upstream_error" });
-    assert.doesNotMatch(await response.clone().text(), /private provider diagnostic/);
+    const payload = await response.json();
+    assert.deepEqual(payload, { error: "upstream_error" });
+    assert.doesNotMatch(JSON.stringify(payload), /private provider diagnostic/);
   } finally {
     globalThis.fetch = originalFetch;
   }
