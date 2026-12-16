@@ -54,7 +54,7 @@ Durable Objects گزینه پیشنهادی برای شمارنده دقیق و 
 
 Loader در `public/embed.js` دکمه شناور را اضافه می‌کند و iframe را فقط پس از کلیک کاربر می‌سازد. iframe از همان Origin سرویس پشتیبانی بارگذاری می‌شود. parent Origin در allowlist صریح محدود شده است؛ پیام‌های بین parent و iframe دارای channel و version ثابت‌اند و فقط `READY` و `CLOSE` پذیرفته می‌شوند. Loader، `event.origin` و `event.source` را کنترل می‌کند و targetOrigin در iframe صریح است؛ wildcard استفاده نمی‌شود.
 
-صفحه `/embed-demo.html` برای تست مستقل در نظر گرفته شده است. sandbox به scripts، same-origin در Origin مستقل iframe و forms محدود است و هیچ permission دوربین/میکروفون/موقعیت مکانی داده نمی‌شود. هیچ تغییری در مخزن سایت میزبان و هیچ Deployment یا DNS mutation انجام نشده است.
+صفحه `/embed-demo.html` برای تست مستقل در نظر گرفته شده است. در Production، sandbox به scripts، same-origin در Origin مستقل iframe و forms محدود است؛ در دموی محلی که parent و سرویس روی یک Origin هستند، allow-same-origin حذف می‌شود تا iframe نتواند به‌دلیل هم‌Origin بودن از مرز sandbox خارج شود. هیچ permission دوربین/میکروفون/موقعیت مکانی داده نمی‌شود. هیچ تغییری در مخزن سایت میزبان و هیچ Deployment یا DNS mutation انجام نشده است.
 
 ## موارد باز برای P0
 
