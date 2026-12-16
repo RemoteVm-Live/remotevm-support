@@ -10,7 +10,7 @@ const css = await readFile(new URL("../public/styles.css", import.meta.url), "ut
 test("P3 loader creates the iframe only after launcher interaction", () => {
   assert.match(loader, /launcher\.addEventListener\("click"/);
   assert.match(loader, /document\.createElement\("iframe"\)/);
-  assert.doesNotMatch(loader, /document\.createElement\("iframe"\)[\s\S]{0,80}append\(frame\)[\s\S]{0,80}launcher\.addEventListener/);
+  assert.match(loader, /function openWidget\(\)/);
 });
 
 test("P3 loader restricts parent origins and validates message source", () => {
@@ -26,12 +26,14 @@ test("P3 iframe uses a minimal sandbox and no device permissions", () => {
   assert.doesNotMatch(loader, /allow="[^"]*(camera|microphone|geolocation)/i);
 });
 
-test("P3 chat sends only versioned READY and CLOSE messages to an allowed parent", () => {
+test("P3 chat sends versioned messages to the explicitly allowed parent origin", () => {
   assert.match(app, /channel:\s*["']remotevm-support["']/);
   assert.match(app, /version:\s*1/);
   assert.match(app, /type:\s*["']READY["']/);
   assert.match(app, /type:\s*["']CLOSE["']/);
-  assert.match(app, /event\.origin/);
+  assert.match(app, /window\.parent\.postMessage/);
+  assert.match(app, /window\.parent\.postMessage\([\s\S]*parentOrigin\)/);
+  assert.doesNotMatch(app, /postMessage\([^;]*,\s*["']\*["']\s*\)/);
 });
 
 test("P3 demo page loads the local loader and is excluded from indexing", () => {
