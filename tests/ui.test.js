@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const html=await readFile(new URL("../public/index.html",import.meta.url),"utf8");
+const css=await readFile(new URL("../public/styles.css",import.meta.url),"utf8");
+const js=await readFile(new URL("../public/app.js",import.meta.url),"utf8");
+test("P2 page declares Persian RTL and loads local assets",()=>{assert.match(html,/<html lang="fa" dir="rtl">/);assert.match(html,/href="\/styles\.css"/);assert.match(html,/src="\/app\.js" defer/)});
+test("P2 chat exposes accessible input and live message region",()=>{assert.match(html,/aria-label="پیام‌های گفتگو" aria-live="polite"/);assert.match(html,/id="message-input"[^>]*maxlength="1000"/);assert.match(html,/id="send-button"[^>]*disabled/)});
+test("P2 includes new conversation, close and reopen controls",()=>{assert.match(html,/id="new-chat"/);assert.match(html,/id="close-chat"/);assert.match(html,/id="reopen-chat"/);assert.match(js,/messageList\.replaceChildren\(\)/)});
+test("P2 styles required UI states and makes no backend request",()=>{for(const state of ["loading","streaming","error","offline"])assert.ok(css.includes("data-state="+state));assert.match(js,/addEventListener\("offline"/);assert.doesNotMatch(js,/fetch\s*\(/);assert.doesNotMatch(js,/XMLHttpRequest/)});
