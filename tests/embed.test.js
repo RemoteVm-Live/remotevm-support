@@ -31,8 +31,8 @@ test("P3 iframe uses a minimal sandbox and no device permissions", () => {
 test("P3 chat sends versioned messages to the explicitly allowed parent origin", () => {
   assert.match(app, /channel:\s*["']remotevm-support["']/);
   assert.match(app, /version:\s*1/);
-  assert.match(app, /type:\s*["']READY["']/);
-  assert.match(app, /type:\s*["']CLOSE["']/);
+  assert.match(app, /notifyParent\(["']READY["']\)/);
+  assert.match(app, /notifyParent\(["']CLOSE["']\)/);
   assert.match(app, /window\.parent\.postMessage/);
   assert.match(app, /window\.parent\.postMessage\([\s\S]*parentOrigin\)/);
   assert.doesNotMatch(app, /postMessage\([^;]*,\s*["']\*["']\s*\)/);
