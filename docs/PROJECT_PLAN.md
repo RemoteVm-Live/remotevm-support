@@ -1,7 +1,7 @@
 # برنامه اجرایی پروژه RemoteVM Support
 
 آخرین بازبینی: 2026-12-17  
-وضعیت: **P4 — پیاده‌سازی اولیه API انجام شده؛ اجرای محلی، تست واقعی Provider و پذیرش امنیت/هزینه باز است.**
+وضعیت: **P4 — کد API در main قرار دارد و Worker روی workers.dev توسط مالک مشاهده شده؛ تست واقعی API/Provider و پذیرش عملیاتی هنوز باز است.**
 
 ## 1. هدف و محدوده
 
@@ -20,7 +20,8 @@
 ## 3. معماری
 
 یک Cloudflare Worker با Workers Static Assets رابط و API را در یک Origin ارائه می‌کند.
-- دامنه هدف: `support.remotevm.ir`؛ هنوز عملیاتی نشده.
+- آدرس Worker تأییدشده توسط مالک: `https://remotevm-support.hutaraa.workers.dev`.
+- دامنه اختصاصی هدف: `support.remotevm.ir`؛ هنوز عملیاتی نشده.
 - UI: `/`
 - Loader: `/embed.js`
 - API: `POST /api/chat`
@@ -66,9 +67,11 @@
 - [x] نگاشت خطاهای Provider به خطاهای عمومی؛ بدون افشای body upstream.
 - [x] UI به API هم‌Origin متصل شد؛ history فقط در حافظه مرورگر است.
 - [x] rate limit آزمایشی ۵ درخواست/۶۰ ثانیه/IP در هر isolate.
-- [ ] اجرای تست‌ها و Syntax check توسط مالک روی branch P4.
-- [ ] تست با کلید معتبر و مدل منتخب در محیط محلی.
-- [ ] تست کلید نامعتبر، timeout و قطع شبکه در runtime واقعی.
+- [x] کد P4 در `main` قرار گرفته و endpoint `/api/chat` در Worker پیاده‌سازی شده است.
+- [x] مالک انتشار رابط Worker روی `workers.dev` را تأیید کرده است.
+- [ ] دریافت `stage: P4-api` از `/api/health` روی Worker عمومی.
+- [ ] تست یک پیام واقعی از رابط منتشرشده با Production Secret و مدل منتخب.
+- [ ] تست خطای پیکربندی/Provider در runtime واقعی.
 - [ ] تعیین budget، سقف هزینه و rate limit سراسری قبل از Production.
 - **پذیرش:** Implementation اولیه؛ runtime/provider/security acceptance باز است.
 
