@@ -22,7 +22,7 @@ Loader کوچک در صفحه میزبان بارگذاری می‌شود؛ ifra
 ### D-004 — Worker و Static Assets
 وضعیت: پذیرفته‌شده از نظر فنی؛ تأیید تنظیمات واقعی حساب/دامنه در Cloudflare باقی است.
 
-یک Cloudflare Worker با Workers Static Assets هم UI استاتیک و هم API را در یک Origin ارائه می‌کند. Wrangler پیکربندی پروژه را با `wrangler.jsonc` نگه می‌دارد. مسیرهای `/api/*` باید ابتدا به Worker برسند و سایر مسیرها از Static Assets سرو شوند.
+یک Cloudflare Worker با Workers Static Assets هم UI استاتیک و هم API را در یک Origin ارائه می‌کند. مسیرهای `/api/*` ابتدا به Worker می‌رسند و سایر مسیرها از Static Assets سرو می‌شوند.
 
 ### D-005 — دانش مبتنی بر Markdown
 وضعیت: پذیرفته‌شده
@@ -39,7 +39,6 @@ Knowledge Base در فایل Markdown نسخه‌بندی می‌شود. در ن
 
 Durable Objects گزینه پیشنهادی برای شمارنده دقیق و هماهنگ per-session است. Workers Rate Limiting API فقط لایه تقریبی مکمل برای مهار flood خواهد بود و نباید به‌عنوان سهمیه سخت و سراسری تلقی شود. اعداد و retention تا تعیین budget نهایی نمی‌شوند.
 
-
 ### D-008 — اسکلت P1
 وضعیت: پذیرفته‌شده — 2026-12-17
 
@@ -48,7 +47,14 @@ Durable Objects گزینه پیشنهادی برای شمارنده دقیق و 
 ### D-009 — رابط P2 مستقل و بدون اتصال Backend
 وضعیت: پیاده‌سازی‌شده؛ پذیرش بصری نهایی در انتظار تست مالک
 
-رابط در فایل‌های `public/index.html`، `public/styles.css` و `public/app.js` پیاده‌سازی می‌شود. CSS و JS از HTML جدا هستند و هیچ API call یا اتصال OpenRouter در این فاز وجود ندارد. پیام‌های واردشده فقط در DOM و حافظه همان صفحه باقی می‌مانند و با شروع گفتگوی جدید پاک می‌شوند. وضعیت‌های loading، streaming، error و offline برای اتصال آینده آماده شده‌اند. رویداد سفارشی `remotevm-support:state` امکان تغییر وضعیت UI را برای مرحله P4 فراهم می‌کند؛ این رویداد هیچ پیام شبکه‌ای ارسال نمی‌کند.
+رابط در فایل‌های `public/index.html`، `public/styles.css` و `public/app.js` پیاده‌سازی می‌شود. CSS و JS از HTML جدا هستند و هیچ API call یا اتصال OpenRouter در این فاز وجود ندارد. پیام‌های واردشده فقط در DOM و حافظه همان صفحه باقی می‌مانند و با شروع گفتگوی جدید پاک می‌شوند. رویداد سفارشی `remotevm-support:state` امکان تغییر وضعیت UI را برای مرحله P4 فراهم می‌کند.
+
+### D-010 — P3 Embed Loader و قرارداد پیام نسخه‌دار
+وضعیت: پیاده‌سازی اولیه روی branch مستقل؛ پذیرش مرورگری و Originهای نهایی باز — 2026-12-17
+
+Loader در `public/embed.js` دکمه شناور را اضافه می‌کند و iframe را فقط پس از کلیک کاربر می‌سازد. iframe از همان Origin سرویس پشتیبانی بارگذاری می‌شود. parent Origin در allowlist صریح محدود شده است؛ پیام‌های بین parent و iframe دارای channel و version ثابت‌اند و فقط `READY` و `CLOSE` پذیرفته می‌شوند. Loader، `event.origin` و `event.source` را کنترل می‌کند و targetOrigin در iframe صریح است؛ wildcard استفاده نمی‌شود.
+
+صفحه `/embed-demo.html` برای تست مستقل در نظر گرفته شده است. sandbox به scripts، same-origin در Origin مستقل iframe و forms محدود است و هیچ permission دوربین/میکروفون/موقعیت مکانی داده نمی‌شود. هیچ تغییری در مخزن سایت میزبان و هیچ Deployment یا DNS mutation انجام نشده است.
 
 ## موارد باز برای P0
 
