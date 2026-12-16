@@ -203,8 +203,6 @@ function parseConversation(payload) {
 }
 
 async function handleChat(request, env) {
-  const origin = request.headers.get("origin");
-  if (!origin || origin !== new URL(request.url).origin) return json({ error: "origin_not_allowed" }, 403);
   if (request.method !== "POST") {
     return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
   }
@@ -213,6 +211,8 @@ async function handleChat(request, env) {
   if (!contentType.toLowerCase().startsWith("application/json")) {
     return json({ error: "unsupported_media_type" }, 415);
   }
+  const origin = request.headers.get("origin");
+  if (!origin || origin !== new URL(request.url).origin) return json({ error: "origin_not_allowed" }, 403);
 
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > MAX_BODY_BYTES) {
