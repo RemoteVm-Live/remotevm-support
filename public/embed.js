@@ -82,7 +82,7 @@
     frame.title = "پشتیبانی RemoteVM";
     frame.loading = "eager";
     frame.referrerPolicy = "strict-origin";
-    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
+    frame.setAttribute("sandbox", isLocalSupportHost ? "allow-scripts allow-forms" : "allow-scripts allow-same-origin allow-forms");
     frame.setAttribute("allow", "");
     frame.src = supportOrigin + "/?embed=1&parentOrigin=" + encodeURIComponent(parentOrigin);
     frame.addEventListener("load", () => {
@@ -98,7 +98,7 @@
   });
 
   window.addEventListener("message", event => {
-    if (!frame || event.origin !== supportOrigin || event.source !== frame.contentWindow) return;
+    const validOrigin = event.origin === supportOrigin || (isLocalSupportHost && event.origin === "null");\n    if (!frame || !validOrigin || event.source !== frame.contentWindow) return;
     const data = event.data;
     if (
       !data ||
