@@ -21,28 +21,69 @@ const MAX_KNOWLEDGE_CHARS = 7000;
 const MAX_KNOWLEDGE_SECTIONS = 3;
 
 function normalizeKnowledgeText(value) {
-  return value.toLowerCase()
-    .replace(/[ي]/g, "ی")
+  return String(value || "").toLowerCase()
+    .normalize("NFKC")
+    .replace(/[يى]/g, "ی")
     .replace(/[ك]/g, "ک")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[\u200c\u200d]/g, " ")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/\s+/g, " ")
     .trim();
+}
+
+const KNOWLEDGE_STOP_WORDS = new Set([
+  "با", "چی", "چه", "دارید", "داره", "برای", "است", "هست", "می", "شود",
+  "من", "شما", "این", "اون", "آن", "یک", "رو", "را", "از", "به", "در",
+  "the", "what", "which", "with", "for", "do", "you", "have", "is", "are"
+]);
+
+function knowledgeQueryTerms(query) {
+  const normalized = normalizeKnowledgeText(query);
+  const terms = new Set(normalized.split(" ").filter(term =>
+    term.length > 1 && !KNOWLEDGE_STOP_WORDS.has(term)
+  ));
+
+  // Common Persian/English product-name variants used by visitors.
+  const aliases = [
+    [/\b(?:کپچر|capture)\b/u, ["کارت", "کپچر", "capture", "hdmi"]],
+    [/\b(?:edid|ای دی آی دی|ای دی آی‌دی)\b/u, ["edid", "ای", "دی", "آی"]],
+    [/\b(?:کارت کپچر|capture card)\b/u, ["کارت", "کپچر", "capture", "card"]]
+  ];
+  for (const [pattern, additions] of aliases) {
+    if (pattern.test(normalized)) additions.forEach(term => terms.add(normalizeKnowledgeText(term)));
+  }
+  return [...terms].filter(term => term.length > 1);
 }
 
 async function retrieveKnowledge(env, request, query) {
   try {
+    if (!env.ASSETS || typeof env.ASSETS.fetch !== "function") return "";
     const knowledgeUrl = new URL("/knowledge/remotevm.md", request.url);
-    const response = await env.ASSETS.fetch(new Request(knowledgeUrl));
+    const response = await env.ASSETS.fetch(new Request(knowledgeUrl, {
+      method: "GET",
+      headers: { "accept": "text/markdown,text/plain,*/*" }
+    }));
     if (!response.ok) return "";
     const markdown = (await response.text()).slice(0, 30000);
-    const sections = markdown.split(/(?=^## )/m).filter(section => section.startsWith("## "));
-    const normalizedQuery = normalizeKnowledgeText(query);
-    const terms = [...new Set(normalizedQuery.split(/\s+/).filter(term => term.length > 1))];
+    if (!markdown.trim()) return "";
+
+    const sections = markdown.split(/^##\s+/m).slice(1).map(section =>
+      "## " + section.trim()
+    ).filter(section => section.length > 3);
+    const terms = knowledgeQueryTerms(query);
     if (!terms.length) return "";
 
+    const normalizedQuery = normalizeKnowledgeText(query);
     const ranked = sections.map((content, index) => {
-      const normalized = normalizeKnowledgeText(content);
-      const score = terms.reduce((total, term) => total + (normalized.includes(term) ? 1 : 0), 0);
-      return { content: content.trim(), score, index };
+      const heading = normalizeKnowledgeText(content.split("\n", 1)[0].replace(/^##\s*/, ""));
+      const body = normalizeKnowledgeText(content);
+      const headingScore = terms.reduce((total, term) =>
+        total + (heading.split(" ").includes(term) ? 4 : 0), 0);
+      const bodyScore = terms.reduce((total, term) =>
+        total + (body.split(" ").includes(term) ? 1 : 0), 0);
+      const phraseScore = normalizedQuery.length > 5 && heading.includes(normalizedQuery) ? 5 : 0;
+      return { content: content.trim(), score: headingScore + bodyScore + phraseScore, index };
     }).filter(section => section.score > 0)
       .sort((a, b) => b.score - a.score || a.index - b.index)
       .slice(0, MAX_KNOWLEDGE_SECTIONS);
@@ -61,7 +102,6 @@ async function retrieveKnowledge(env, request, query) {
     return "";
   }
 }
-
 // Best-effort per-isolate limiter only. It is not a globally consistent quota.
 const rateBuckets = new Map();
 
