@@ -23,6 +23,7 @@ function makeEnv() {
           },
           async verifyCapabilityTokenHash(hash) { return state.capability_token_hash === hash; },
           async getConversation() { return { ...state }; },
+          async getProfile() { return state.profile || null; },
           async listMessages() { return state.messages.slice(); },
           async updateProfile(id, profile) { state.profile = profile; return profile; },
           async setTelegramTopic(chat, thread) {
