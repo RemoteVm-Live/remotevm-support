@@ -719,6 +719,7 @@ async function handleSupportSocket(request, env, url) {
 
 async function handleTelegramWebhook(request, env) {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+  if (Number(request.headers.get("content-length") || 0) > 32768) return json({ error: "payload_too_large" }, 413);
   const supplied = request.headers.get("x-telegram-bot-api-secret-token") || "";
   if (!env.TELEGRAM_WEBHOOK_SECRET || supplied !== env.TELEGRAM_WEBHOOK_SECRET) {
     return json({ error: "unauthorized" }, 401);
