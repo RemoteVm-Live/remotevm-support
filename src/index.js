@@ -782,6 +782,13 @@ export default {
       return handleChat(request, env);
     }
 
+    if (url.pathname === "/api/support/session") return handleSupportSession(request, env);
+    if (url.pathname === "/api/support/handoff") return handleSupportHandoff(request, env);
+    if (url.pathname === "/api/support/mode") return handleSupportMode(request, env);
+    if (url.pathname === "/api/support/ws-ticket") return handleSupportTicket(request, env);
+    if (url.pathname === "/api/support/socket") return handleSupportSocket(request, env, url);
+    if (url.pathname === "/api/telegram/webhook") return handleTelegramWebhook(request, env);
+
     if (url.pathname.startsWith("/api/")) {
       return json({ error: "not_found" }, 404);
     }
