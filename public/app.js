@@ -151,12 +151,21 @@
       if (grid.childElementCount) article.append(grid);
     }
 
+    if (identity && Number.isSafeInteger(identity)) {
+      lastSupportSequence = Math.max(lastSupportSequence, identity);
+      localStorage.setItem("remotevm-support-sequence", String(lastSupportSequence));
+    }
     messageList.append(article);
     messageList.parentElement.scrollTop = messageList.parentElement.scrollHeight;
   }
 
   async function submitMessage(text) {
     const message = text.trim();
+    if (currentMode === "human") {
+      if (!message || message.length > 1000 || !navigator.onLine) return;
+      sendHumanMessage(message);
+      return;
+    }
     if (!message || message.length > 1000 || !navigator.onLine || pendingController) return;
 
     welcome.hidden = true;
