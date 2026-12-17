@@ -21,6 +21,10 @@ function rows(cursor) {
 function nowSeconds() {
   return Math.floor(Date.now() / 1000);
 }
+async function runStorageTransaction(storage, callback) {
+  if (typeof storage.transactionSync === "function") return storage.transactionSync(callback);
+  return storage.transaction(callback);
+}
 async function telegramRequest(env, method, payload) {
   if (!env.TELEGRAM_BOT_TOKEN) throw new Error("telegram_not_configured");
   const response = await fetch(
@@ -164,7 +168,7 @@ export class VisitorConversation extends VisitorConversationStorage {
     const text = payload.text.trim();
     let stored;
     let duplicate = null;
-    await this.ctx.storage.transaction(async () => {
+    await runStorageTransaction(this.ctx.storage, () => {
       duplicate = rows(this.ctx.storage.sql.exec(
         "SELECT sequence, delivery_status FROM messages WHERE client_message_id = ?",
         payload.client_message_id
