@@ -796,4 +796,5 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
-export { VisitorConversation, SupportDirectory } from "./support-durable-objects.js";\nexport { SupportStorageError } from "./support-storage.js";
+export { VisitorConversation, SupportDirectory } from "./support-durable-objects.js";
+export { SupportStorageError } from "./support-storage.js";
