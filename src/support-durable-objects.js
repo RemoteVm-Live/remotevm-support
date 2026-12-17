@@ -42,23 +42,7 @@ export class VisitorConversation extends VisitorConversationStorage {
     super(ctx, env);
     this.ctx = ctx;
     this.env = env;
-    const init = () => {
-      ctx.storage.sql.exec(`
-        CREATE TABLE IF NOT EXISTS ws_tickets (
-          ticket_hash TEXT PRIMARY KEY,
-          expires_at INTEGER NOT NULL
-        )
-      `);
-      ctx.storage.sql.exec(`
-        CREATE TABLE IF NOT EXISTS support_rate_limits (
-          bucket TEXT PRIMARY KEY,
-          window_start INTEGER NOT NULL,
-          request_count INTEGER NOT NULL
-        )
-      `);
-    };
-    if (typeof ctx.blockConcurrencyWhile === "function") ctx.blockConcurrencyWhile(init);
-    else init();
+
   }
 
   issueWebSocketTicket(visitorId, tokenHash, ticketHash) {
