@@ -51,3 +51,15 @@ test("UI renders structured product cards using safe DOM text and validated link
   assert.match(js, /imageUrl\.hostname === "remotevm\.ir"/);
   assert.match(css, /\.product-card-image/);
 });
+
+
+test("human support controls and reconnecting WebSocket client are present", () => {
+  assert.match(html, /id="mode-ai"/);
+  assert.match(html, /id="mode-human"/);
+  assert.match(js, /\/api\/support\/handoff/);
+  assert.match(js, /\/api\/support\/mode/);
+  assert.match(js, /\/api\/support\/ws-ticket/);
+  assert.match(js, /new WebSocket\(url\)/);
+  assert.match(js, /has_human_support/);
+  assert.match(css, /\.mode-switch/);
+});
