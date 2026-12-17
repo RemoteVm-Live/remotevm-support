@@ -303,11 +303,11 @@ async function retrieveKnowledge(env, request, query, history = []) {
 // Best-effort per-isolate limiter only. It is not a globally consistent quota.
 const rateBuckets = new Map();
 
-function consumeRateLimit(key, now = Date.now()) {
+function consumeRateLimit(key, now = Date.now(), maxRequests = RATE_LIMIT_REQUESTS) {
   const recent = (rateBuckets.get(key) || []).filter(
     timestamp => now - timestamp < RATE_LIMIT_WINDOW_MS
   );
-  if (recent.length >= RATE_LIMIT_REQUESTS) {
+  if (recent.length >= maxRequests) {
     rateBuckets.set(key, recent);
     return false;
   }
@@ -593,7 +593,7 @@ async function ensureTelegramTopic(env, session) {
 }
 
 async function handleSupportSession(request, env) {
-  if (!consumeRateLimit("support:" + (request.headers.get("cf-connecting-ip") || "unknown"))) return json({ error: "rate_limited" }, 429);
+  if (!consumeRateLimit("support-session:" + (request.headers.get("cf-connecting-ip") || "unknown"))) return json({ error: "rate_limited" }, 429);
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
   const parsed = await readSupportPayload(request);
   if (parsed.error) return json({ error: parsed.error }, parsed.status);
@@ -613,7 +613,7 @@ async function handleSupportSession(request, env) {
 }
 
 async function handleSupportHandoff(request, env) {
-  if (!consumeRateLimit("support:" + (request.headers.get("cf-connecting-ip") || "unknown"))) return json({ error: "rate_limited" }, 429);
+  if (!consumeRateLimit("support-handoff:" + (request.headers.get("cf-connecting-ip") || "unknown"))) return json({ error: "rate_limited" }, 429);
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
   const parsed = await readSupportPayload(request);
   if (parsed.error) return json({ error: parsed.error }, parsed.status);
@@ -658,7 +658,7 @@ async function handleSupportHandoff(request, env) {
 }
 
 async function handleSupportMode(request, env) {
-  if (!consumeRateLimit("support:" + (request.headers.get("cf-connecting-ip") || "unknown"))) return json({ error: "rate_limited" }, 429);
+  if (!consumeRateLimit("support-mode:" + (request.headers.get("cf-connecting-ip") || "unknown"))) return json({ error: "rate_limited" }, 429);
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
   const parsed = await readSupportPayload(request);
   if (parsed.error) return json({ error: parsed.error }, parsed.status);
@@ -681,7 +681,7 @@ async function handleSupportMode(request, env) {
 }
 
 async function handleSupportTicket(request, env) {
-  if (!consumeRateLimit("support:" + (request.headers.get("cf-connecting-ip") || "unknown"))) return json({ error: "rate_limited" }, 429);
+  if (!consumeRateLimit("support-ticket:" + (request.headers.get("cf-connecting-ip") || "unknown"), Date.now(), 12)) return json({ error: "rate_limited" }, 429);
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
   const parsed = await readSupportPayload(request);
   if (parsed.error) return json({ error: parsed.error }, parsed.status);
