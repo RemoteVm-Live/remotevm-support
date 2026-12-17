@@ -574,15 +574,19 @@ async function telegramApi(env, method, payload) {
 
 async function ensureTelegramTopic(env, session) {
   let state = await session.stub.getConversation(session.visitorId);
-  if (state?.telegram_chat_id && state?.message_thread_id) return state;
-  if (!env.TELEGRAM_SUPPORT_CHAT_ID || !env.SUPPORT_DIRECTORY) throw new Error("telegram_not_configured");
+  if (!env.TELEGRAM_SUPPORT_CHAT_ID || !/^-?[0-9]{1,20}$/.test(String(env.TELEGRAM_SUPPORT_CHAT_ID)) ||
+      !env.SUPPORT_DIRECTORY) throw new Error("telegram_not_configured");
+  const chatId = String(env.TELEGRAM_SUPPORT_CHAT_ID);
+  const directory = env.SUPPORT_DIRECTORY.get(env.SUPPORT_DIRECTORY.idFromName("remotevm-support-directory"));
+  if (state?.telegram_chat_id && state?.message_thread_id) {
+    await directory.registerTopic(state.telegram_chat_id, state.message_thread_id, session.visitorId);
+    return state;
+  }
   const topic = await telegramApi(env, "createForumTopic", {
-    chat_id: env.TELEGRAM_SUPPORT_CHAT_ID,
+    chat_id: chatId,
     name: `Support ${session.visitorId.slice(0, 8)}`
   });
-  const chatId = String(env.TELEGRAM_SUPPORT_CHAT_ID);
   await session.stub.setTelegramTopic(chatId, topic.message_thread_id, session.visitorId);
-  const directory = env.SUPPORT_DIRECTORY.get(env.SUPPORT_DIRECTORY.idFromName("remotevm-support-directory"));
   await directory.registerTopic(chatId, topic.message_thread_id, session.visitorId);
   state = await session.stub.getConversation(session.visitorId);
   return state;
