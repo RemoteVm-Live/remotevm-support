@@ -4,6 +4,28 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-16",
   "workers_dev": true,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "VISITOR_CONVERSATION",
+        "class_name": "VisitorConversation"
+      },
+      {
+        "name": "SUPPORT_DIRECTORY",
+        "class_name": "SupportDirectory"
+      }
+    ]
+  },
+  "exports": {
+    "VisitorConversation": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    },
+    "SupportDirectory": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
