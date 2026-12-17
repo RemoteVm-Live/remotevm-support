@@ -125,7 +125,7 @@ export class VisitorConversation extends VisitorConversationStorage {
            WHEN support_rate_limits.window_start <= ? THEN excluded.window_start
            ELSE support_rate_limits.window_start
          END`,
-      now - 60, now - 60, now - 60
+      now, now - 60, now - 60
     );
     const result = rows(this.ctx.storage.sql.exec(
       "SELECT request_count FROM support_rate_limits WHERE bucket = 'visitor-message'"
