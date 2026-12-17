@@ -229,7 +229,11 @@
   }
 
   function saveSupportSession(session) {
-    supportSession = { visitor_id: session.visitor_id, session_token: session.session_token };
+    supportSession = {
+      visitor_id: session.visitor_id,
+      session_token: session.session_token,
+      has_human_support: Boolean(session.has_human_support)
+    };
     localStorage.setItem("remotevm-support-session", JSON.stringify(supportSession));
   }
 
@@ -349,6 +353,24 @@
 
   async function switchToHuman() {
     if (!supportSession) return;
+    if (supportSession.has_human_support) {
+      try {
+        const result = await supportApi("/api/support/mode", { ...supportSession, mode: "human" });
+        saveSupportSession(result);
+        currentMode = "human";
+        welcome.hidden = true;
+        messageList.replaceChildren();
+        renderedMessageIds.clear();
+        lastSupportSequence = 0;
+        localStorage.setItem("remotevm-support-sequence", "0");
+        renderSupportMessages(result.messages);
+        updateModeUi();
+        connectHumanSocket();
+      } catch {
+        setState("error", "بازیابی گفتگوی کارشناس انجام نشد.");
+      }
+      return;
+    }
     let displayName = "";
     let phone = "";
     try { displayName = window.prompt("نام شما (اختیاری):") || ""; } catch {}
