@@ -53,6 +53,15 @@ function assertVisitorId(visitorId) {
   return requiredText(visitorId, 128, "visitor_id");
 }
 
+function assertTelegramChatId(chatId) {
+  if (!(typeof chatId === "string" || Number.isSafeInteger(chatId))) {
+    throw new TypeError("invalid_telegram_chat_id");
+  }
+  const value = String(chatId);
+  if (!/^-?[1-9][0-9]{0,19}$/.test(value)) throw new TypeError("invalid_telegram_chat_id");
+  return value;
+}
+
 const VISITOR_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS visitor_profile (
     visitor_id TEXT PRIMARY KEY,
@@ -215,7 +224,7 @@ export class VisitorConversation {
 
   setTelegramTopic(chatId, threadId, visitorId) {
     if (visitorId != null) this.assertOwner(visitorId);
-    const chat = requiredText(String(chatId), 64, "telegram_chat_id");
+    const chat = assertTelegramChatId(chatId);
     assertPositiveSafeInteger(threadId, "message_thread_id");
     if (!this.getConversation()) throw new SupportStorageError("not_found");
     this.ctx.storage.sql.exec(
