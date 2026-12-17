@@ -8,7 +8,7 @@ import { createHarness, call } from "./harness.js";
 test("real SQLite initializes, creates a conversation, and isolates visitor identity", async t => {
   const h = await createHarness();
   t.after(() => h.close());
-  const a = h.visitor("visitor-a");
+  const a = await h.visitor("visitor-a");
   const created = await call(a, { action: "ensure", visitorId: "visitor-a", tokenHash: "hash-a" });
   assert.equal(created.ok, true);
   assert.equal(created.result.id, "visitor-a");
@@ -16,7 +16,7 @@ test("real SQLite initializes, creates a conversation, and isolates visitor iden
   assert.equal((await call(a, { action: "verify", tokenHash: "hash-a" })).result, true);
   const mismatch = await call(a, { action: "ensure", visitorId: "visitor-b", tokenHash: "hash-b" });
   assert.equal(mismatch.error, "visitor_mismatch");
-  const b = h.visitor("visitor-b");
+  const b = await h.visitor("visitor-b");
   assert.equal((await call(b, { action: "ensure", visitorId: "visitor-b", tokenHash: "hash-b" })).result.id, "visitor-b");
   assert.equal((await call(b, { action: "getProfile" })).result.visitor_id, "visitor-b");
 });
@@ -24,7 +24,7 @@ test("real SQLite initializes, creates a conversation, and isolates visitor iden
 test("capability rotation invalidates the previous hash", async t => {
   const h = await createHarness();
   t.after(() => h.close());
-  const stub = h.visitor("rotate");
+  const stub = await h.visitor("rotate");
   await call(stub, { action: "ensure", visitorId: "rotate", tokenHash: "old-hash" });
   assert.equal((await call(stub, { action: "verify", tokenHash: "old-hash" })).result, true);
   assert.equal((await call(stub, { action: "rotate", visitorId: "rotate", tokenHash: "new-hash" })).result, true);
@@ -35,7 +35,7 @@ test("capability rotation invalidates the previous hash", async t => {
 test("real SQLite enforces validation, sequence, and twenty-message retention", async t => {
   const h = await createHarness();
   t.after(() => h.close());
-  const stub = h.visitor("messages");
+  const stub = await h.visitor("messages");
   await call(stub, { action: "ensure", visitorId: "messages", tokenHash: "hash" });
   const invalid = await call(stub, { action: "append", message: {
     messageId: "bad", source: "visitor", body: "x", createdAt: -1
@@ -60,7 +60,7 @@ test("real SQLite enforces validation, sequence, and twenty-message retention", 
 test("Telegram update idempotency is based on SQLite insert result", async t => {
   const h = await createHarness();
   t.after(() => h.close());
-  const stub = h.visitor("updates");
+  const stub = await h.visitor("updates");
   await call(stub, { action: "ensure", visitorId: "updates", tokenHash: "hash" });
   assert.equal((await call(stub, { action: "processed", updateId: 1001 })).result, true);
   assert.equal((await call(stub, { action: "processed", updateId: 1001 })).result, false);
@@ -74,7 +74,7 @@ test("Telegram update idempotency is based on SQLite insert result", async t => 
 test("topic directory rejects ownership and visitor mapping conflicts", async t => {
   const h = await createHarness();
   t.after(() => h.close());
-  const stub = h.directoryStub();
+  const stub = await h.directoryStub();
   assert.equal((await call(stub, { action: "registerTopic", chatId: "-1001", threadId: 11, visitorId: "v1" })).result, "v1");
   assert.equal((await call(stub, { action: "registerTopic", chatId: "-1001", threadId: 11, visitorId: "v1" })).result, "v1");
   assert.equal((await call(stub, { action: "registerTopic", chatId: "-1001", threadId: 11, visitorId: "v2" })).error, "topic_owned_by_another_visitor");
@@ -86,7 +86,7 @@ test("SQLite state persists across Miniflare restart", async t => {
   const directory = await mkdtemp(join(tmpdir(), "remotevm-support-persist-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const first = await createHarness(directory);
-  const stub = first.visitor("persisted");
+  const stub = await first.visitor("persisted");
   await call(stub, { action: "ensure", visitorId: "persisted", tokenHash: "persist-hash" });
   await call(stub, { action: "append", message: {
     messageId: "persist-1", source: "visitor", body: "persist me"
@@ -94,7 +94,7 @@ test("SQLite state persists across Miniflare restart", async t => {
   await first.close(false);
   const second = await createHarness(directory);
   t.after(() => second.close(false));
-  const restored = await call(second.visitor("persisted"), { action: "messages" });
+  const restored = await call(await second.visitor("persisted"), { action: "messages" });
   assert.equal(restored.result.length, 1);
   assert.equal(restored.result[0].body, "persist me");
 });
@@ -103,7 +103,7 @@ test("SQLite state persists across Miniflare restart", async t => {
 test("WebSocket tickets are one-time and expire through durable SQLite storage", async t => {
   const h = await createHarness();
   t.after(() => h.close());
-  const stub = h.visitor("ticket-owner");
+  const stub = await h.visitor("ticket-owner");
   await call(stub, { action: "ensure", visitorId: "ticket-owner", tokenHash: "token-hash" });
   const ticketHash = "a".repeat(64);
   const issued = await call(stub, {
@@ -117,7 +117,7 @@ test("WebSocket tickets are one-time and expire through durable SQLite storage",
 test("operator webhook update is atomically deduplicated and stored once", async t => {
   const h = await createHarness();
   t.after(() => h.close());
-  const stub = h.visitor("operator-update");
+  const stub = await h.visitor("operator-update");
   await call(stub, { action: "ensure", visitorId: "operator-update", tokenHash: "hash" });
   await call(stub, { action: "mode", visitorId: "operator-update", mode: "human" });
   const message = {
@@ -139,7 +139,7 @@ test("operator webhook update is atomically deduplicated and stored once", async
 test("visitor WebSocket messages are persisted and queued before Telegram delivery", async t => {
   const h = await createHarness();
   t.after(() => h.close());
-  const stub = h.visitor("outbox");
+  const stub = await h.visitor("outbox");
   await call(stub, { action: "ensure", visitorId: "outbox", tokenHash: "hash" });
   await call(stub, { action: "topic", visitorId: "outbox", chatId: "-100123", threadId: 22 });
   await call(stub, { action: "mode", visitorId: "outbox", mode: "human" });
