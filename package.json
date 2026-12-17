@@ -9,7 +9,7 @@
     "deploy": "wrangler deploy",
     "test": "node --test",
     "test:runtime": "node --test tests/runtime/*.test.js",
-    "check": "node --check src/index.js && node --check src/support-storage.js && node --check public/app.js && node --check public/embed.js && node --check tests/runtime/do-test-entry.js && node --check tests/runtime/harness.js && node --check tests/runtime/storage.runtime.test.js"
+    "check": "node --check src/index.js && node --check src/support-storage.js && node --check src/support-durable-objects.js && node --check public/app.js && node --check public/embed.js && node --check tests/runtime/do-test-entry.js && node --check tests/runtime/harness.js && node --check tests/runtime/storage.runtime.test.js && node --check tests/support-api.test.js"
   },
   "devDependencies": {
     "miniflare": "5.20261210.1",
