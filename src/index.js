@@ -519,4 +519,4 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
-export { VisitorConversation, SupportDirectory } from "./support-storage.js";
+export { VisitorConversation, SupportDirectory, SupportStorageError } from "./support-storage.js";

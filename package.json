@@ -8,9 +8,11 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "node --test",
-    "check": "node --check src/index.js && node --check src/support-storage.js && node --check public/app.js && node --check public/embed.js"
+    "test:runtime": "node --test tests/runtime/*.test.js",
+    "check": "node --check src/index.js && node --check src/support-storage.js && node --check public/app.js && node --check public/embed.js && node --check tests/runtime/do-test-entry.js && node --check tests/runtime/harness.js && node --check tests/runtime/storage.runtime.test.js"
   },
   "devDependencies": {
+    "miniflare": "5.20261210.1",
     "wrangler": "^4.36.0"
   }
 }

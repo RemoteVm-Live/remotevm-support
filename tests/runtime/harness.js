@@ -1,0 +1,44 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Miniflare } from "miniflare";
+
+export async function createHarness(persistPath) {
+  const directory = persistPath || await mkdtemp(join(tmpdir(), "remotevm-support-do-"));
+  const miniflare = new Miniflare({
+    scriptPath: new URL("./do-test-entry.js", import.meta.url).pathname,
+    modules: true,
+    compatibilityDate: "2026-12-16",
+    durableObjects: {
+      VISITOR_CONVERSATION: "VisitorConversation",
+      SUPPORT_DIRECTORY: "SupportDirectory"
+    },
+    durableObjectsPersist: directory
+  });
+  await miniflare.ready;
+  return {
+    directory,
+    miniflare,
+    async close(remove = !persistPath) {
+      await miniflare.dispose();
+      if (remove) await rm(directory, { recursive: true, force: true });
+    },
+    visitor(name) {
+      const namespace = miniflare.getDurableObjectNamespace("VISITOR_CONVERSATION");
+      return namespace.get(namespace.idFromName(name));
+    },
+    directoryStub(name = "support-directory") {
+      const namespace = miniflare.getDurableObjectNamespace("SUPPORT_DIRECTORY");
+      return namespace.get(namespace.idFromName(name));
+    }
+  };
+}
+
+export async function call(stub, payload) {
+  const response = await stub.fetch("http://do.test/", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  return response.json();
+}
