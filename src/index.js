@@ -627,8 +627,14 @@ async function handleSupportHandoff(request, env) {
     if (typeof payload.phone === "string") profile.phone = payload.phone.slice(0, 32);
     if (Object.keys(profile).length) await session.stub.updateProfile(session.visitorId, profile);
     const state = await ensureTelegramTopic(env, session);
+    const savedProfile = await session.stub.getProfile(session.visitorId);
+    const profileText = [
+      savedProfile?.display_name ? "نام: " + savedProfile.display_name : "",
+      savedProfile?.phone ? "شماره تماس: " + savedProfile.phone : ""
+    ].filter(Boolean).join("\n");
     const handoffText = [
       "درخواست پشتیبانی انسانی جدید",
+      profileText,
       payload.summary.trim() ? "خلاصه مکالمه هوش مصنوعی:\n" + payload.summary.trim() : "",
       "آخرین سؤال کاربر:\n" + payload.last_question.trim()
     ].filter(Boolean).join("\n\n");
