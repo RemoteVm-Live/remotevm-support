@@ -322,6 +322,11 @@ test("worker rejects unapproved hostnames", async () => {
   assert.deepEqual(await response.json(), { error: "host_not_allowed" });
 });
 
+test("production Worker hostnames reject plain HTTP", async () => {
+  const response = await worker.fetch(new Request("http://support.remotevm.ir/api/health"), { ASSETS: assets });
+  assert.equal(response.status, 404);
+});
+
 test("chat requires a same-origin browser request", async () => {
   const request = new Request("https://support.remotevm.ir/api/chat", {
     method: "POST",
