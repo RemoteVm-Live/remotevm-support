@@ -24,3 +24,5 @@ html.is-embedded .closed-panel{width:100%;max-width:none;min-height:100%;border:
 .product-card ul{margin:0 0 10px;padding-inline-start:18px;color:#91b9c9;font-size:10px;line-height:1.9}
 .product-card a{display:inline-flex;align-items:center;min-height:30px;color:#69d9db;font-size:10px;text-decoration:none}
 .product-card a:hover{text-decoration:underline}
+
+.product-card-image{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;margin:0 0 10px;border-radius:9px;background:rgba(0,0,0,.16)}

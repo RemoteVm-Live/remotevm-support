@@ -100,6 +100,20 @@
 
         const card = document.createElement("article");
         card.className = "product-card";
+        if (typeof product.image === "string") {
+          let imageUrl;
+          try { imageUrl = new URL(product.image); } catch { imageUrl = null; }
+          if (imageUrl && imageUrl.protocol === "https:" &&
+              (imageUrl.hostname === "remotevm.ir" || imageUrl.hostname.endsWith(".remotevm.ir"))) {
+            const image = document.createElement("img");
+            image.className = "product-card-image";
+            image.src = imageUrl.href;
+            image.alt = product.title;
+            image.loading = "lazy";
+            image.decoding = "async";
+            card.append(image);
+          }
+        }
         const title = document.createElement("h3");
         title.textContent = product.title;
         const description = document.createElement("p");

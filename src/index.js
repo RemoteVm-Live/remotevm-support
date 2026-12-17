@@ -50,6 +50,7 @@ const PRODUCT_CATALOG = [
   {
     id: "capture-card-edid",
     title: "کارت کپچر HDMI با EDID",
+    image: "https://remotevm.ir/product/RemoteVm-capture-card-V1-03.jpg",
     description: "کارت کپچر HDMI به USB با شبیه‌ساز EDID و حالت وبکم؛ مناسب استریمینگ، ضبط و آزمون آنلاین.",
     specifications: ["حداکثر کیفیت اعلام‌شده 4K@30fps", "شبیه‌ساز EDID", "Plug & Play طبق کاتالوگ"],
     url: "https://remotevm.ir/product/"
@@ -57,6 +58,7 @@ const PRODUCT_CATALOG = [
   {
     id: "capture-card-edid-audio",
     title: "کارت کپچر HDMI با EDID و ورودی/خروجی صدا",
+    image: "https://remotevm.ir/product/RemoteVm-HDMI-capture-card-with-EDID-2.jpg",
     description: "مدل دارای ورودی میکروفون و خروجی هدفون، EDID پیشرفته و حالت وبکم.",
     specifications: ["4K@60fps طبق کاتالوگ", "ورودی میکروفون", "خروجی هدفون"],
     url: "https://remotevm.ir/product/"
@@ -64,6 +66,7 @@ const PRODUCT_CATALOG = [
   {
     id: "mini-image-server",
     title: "مینی سرور انتقال تصویر",
+    image: "https://remotevm.ir/product/RemoteVm-mini-stream-server.jpg",
     description: "راهکار معرفی‌شده برای انتقال تصویر، استریمینگ و ویدیوکنفرانس با رابط وب‌محور.",
     specifications: ["پردازنده ARM", "کنترل از راه دور", "کاربرد در جلسات آنلاین و پخش زنده"],
     url: "https://remotevm.ir/product/"
