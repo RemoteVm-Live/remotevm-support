@@ -20,6 +20,83 @@ const RATE_LIMIT_WINDOW_MS = 60000;
 const MAX_KNOWLEDGE_CHARS = 7000;
 const MAX_KNOWLEDGE_SECTIONS = 3;
 
+const WORKER_HOSTS = new Set([
+  "remotevm-support.hutaraa.workers.dev"
+]);
+
+function isAllowedHostname(hostname) {
+  const host = String(hostname || "").toLowerCase().replace(/\\.$/, "");
+  return host === "remotevm.ir" ||
+    host.endsWith(".remotevm.ir") ||
+    WORKER_HOSTS.has(host) ||
+    host === "localhost" ||
+    host === "127.0.0.1";
+}
+
+function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  try {
+    const parsed = new URL(origin);
+    const local = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+    return (parsed.protocol === "https:" || (local && parsed.protocol === "http:")) &&
+      isAllowedHostname(parsed.hostname) &&
+      parsed.origin === origin;
+  } catch {
+    return false;
+  }
+}
+
+const PRODUCT_CATALOG = [
+  {
+    id: "capture-card-edid",
+    title: "کارت کپچر HDMI با EDID",
+    description: "کارت کپچر HDMI به USB با شبیه‌ساز EDID و حالت وبکم؛ مناسب استریمینگ، ضبط و آزمون آنلاین.",
+    specifications: ["حداکثر کیفیت اعلام‌شده 4K@30fps", "شبیه‌ساز EDID", "Plug & Play طبق کاتالوگ"],
+    url: "https://remotevm.ir/product/"
+  },
+  {
+    id: "capture-card-edid-audio",
+    title: "کارت کپچر HDMI با EDID و ورودی/خروجی صدا",
+    description: "مدل دارای ورودی میکروفون و خروجی هدفون، EDID پیشرفته و حالت وبکم.",
+    specifications: ["4K@60fps طبق کاتالوگ", "ورودی میکروفون", "خروجی هدفون"],
+    url: "https://remotevm.ir/product/"
+  },
+  {
+    id: "mini-image-server",
+    title: "مینی سرور انتقال تصویر",
+    description: "راهکار معرفی‌شده برای انتقال تصویر، استریمینگ و ویدیوکنفرانس با رابط وب‌محور.",
+    specifications: ["پردازنده ARM", "کنترل از راه دور", "کاربرد در جلسات آنلاین و پخش زنده"],
+    url: "https://remotevm.ir/product/"
+  },
+  {
+    id: "vmware-home-edition",
+    title: "آموزش ریموت VMware Home Edition",
+    description: "صفحه رسمی محصول آموزشی RemoteVM؛ جزئیات سرفصل‌ها و پیش‌نیازها را در صفحه محصول بررسی کنید.",
+    specifications: ["صفحه رسمی آموزش در کاتالوگ RemoteVM"],
+    url: "https://remotevm.ir/product/%D8%A2%D9%85%D9%88%D8%B2%D8%B4-%D8%B1%DB%8C%D9%85%D9%88%D8%AA-vmware-home-edition.html"
+  }
+];
+
+function selectProducts(query, history, knowledgeStatus) {
+  if (knowledgeStatus !== "matched") return [];
+  const context = normalizeKnowledgeText([
+    ...(Array.isArray(history) ? history.filter(item => item && item.role === "user" && typeof item.content === "string").slice(-3).map(item => item.content) : []),
+    query
+  ].join(" "));
+  const wantsCapture = /کپچر|capture|hdmi|edid|پلی استیشن|playstation|ps ?[45]|xbox|کنسول|میکروفون|هدفون/.test(context);
+  const wantsAudio = /میکروفون|microphone|هدفون|headphone|خروجی صدا|ورودی صدا|audio/.test(context);
+  const wantsServer = /مینی سرور|mini server|سرور انتقال تصویر/.test(context);
+  const wantsVmware = /vmware|وی ام ویر|آموزش ریموت/.test(context);
+  const selected = [];
+  if (wantsCapture) {
+    if (wantsAudio) selected.push(PRODUCT_CATALOG[1]);
+    else selected.push(PRODUCT_CATALOG[0], PRODUCT_CATALOG[1]);
+  }
+  if (wantsServer) selected.push(PRODUCT_CATALOG[2]);
+  if (wantsVmware) selected.push(PRODUCT_CATALOG[3]);
+  return selected.slice(0, 2);
+}
+
 function normalizeKnowledgeText(value) {
   return String(value || "").toLowerCase()
     .normalize("NFKC")
@@ -308,6 +385,7 @@ async function handleChat(request, env) {
 
   return json({
     reply: answer.trim(),
+    products: selectProducts(payload.message.trim(), payload.history, knowledgeResult.status),
     usage: result.usage && typeof result.usage.total_tokens === "number"
       ? { total_tokens: result.usage.total_tokens }
       : null
@@ -317,6 +395,14 @@ async function handleChat(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (!isAllowedHostname(url.hostname)) {
+      return json({ error: "not_found" }, 404);
+    }
+    const origin = request.headers.get("origin");
+    if (!isAllowedOrigin(origin)) {
+      return json({ error: "origin_not_allowed" }, 403);
+    }
 
     if (url.pathname === "/api/health") {
       if (request.method !== "GET") {

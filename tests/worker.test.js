@@ -21,14 +21,14 @@ const baseEnv = {
   OPENROUTER_API_KEY: "test-key",
   OPENROUTER_MODEL: "test/model"
 };
-const chatRequest = (body, headers = {}) => new Request("https://support.example/api/chat", {
+const chatRequest = (body, headers = {}) => new Request("https://support.remotevm.ir/api/chat", {
   method: "POST",
   headers: { "content-type": "application/json", "cf-connecting-ip": "192.0.2.10", ...headers },
   body
 });
 
 test("GET /api/health returns a non-cacheable P4 health response", async () => {
-  const response = await worker.fetch(new Request("https://support.example/api/health"), { ASSETS: assets });
+  const response = await worker.fetch(new Request("https://support.remotevm.ir/api/health"), { ASSETS: assets });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.deepEqual(await response.json(), {
@@ -37,25 +37,25 @@ test("GET /api/health returns a non-cacheable P4 health response", async () => {
 });
 
 test("non-GET health requests are rejected", async () => {
-  const response = await worker.fetch(new Request("https://support.example/api/health", { method: "POST" }), { ASSETS: assets });
+  const response = await worker.fetch(new Request("https://support.remotevm.ir/api/health", { method: "POST" }), { ASSETS: assets });
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("allow"), "GET");
 });
 
 test("unknown API routes return JSON 404", async () => {
-  const response = await worker.fetch(new Request("https://support.example/api/unknown"), { ASSETS: assets });
+  const response = await worker.fetch(new Request("https://support.remotevm.ir/api/unknown"), { ASSETS: assets });
   assert.equal(response.status, 404);
 });
 
 test("non-API requests are served by Static Assets", async () => {
-  const response = await worker.fetch(new Request("https://support.example/"), { ASSETS: assets });
+  const response = await worker.fetch(new Request("https://support.remotevm.ir/"), { ASSETS: assets });
   assert.equal(await response.text(), "static asset");
 });
 
 test("chat rejects wrong methods and content types", async () => {
-  const method = await worker.fetch(new Request("https://support.example/api/chat"), baseEnv);
+  const method = await worker.fetch(new Request("https://support.remotevm.ir/api/chat"), baseEnv);
   assert.equal(method.status, 405);
-  const type = await worker.fetch(new Request("https://support.example/api/chat", {
+  const type = await worker.fetch(new Request("https://support.remotevm.ir/api/chat", {
     method: "POST", headers: { "content-type": "text/plain" }, body: "x"
   }), baseEnv);
   assert.equal(type.status, 415);
@@ -310,6 +310,45 @@ test("knowledge base load failures are distinguished from a valid no-match", asy
     assert.equal(response.status, 200);
     assert.match(captured.messages[0].content, /knowledge base could not be loaded/);
     assert.doesNotMatch(captured.messages[0].content, /No relevant knowledge excerpt was found/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("worker rejects hostnames outside the RemoteVM allowlist", async () => {
+  const response = await worker.fetch(new Request("https://evil-example.com/api/health"), { ASSETS: assets });
+  assert.equal(response.status, 404);
+});
+
+test("worker rejects unapproved browser origins", async () => {
+  const response = await worker.fetch(new Request("https://support.remotevm.ir/api/health", {
+    headers: { origin: "https://attacker.example" }
+  }), { ASSETS: assets });
+  assert.equal(response.status, 403);
+});
+
+test("worker accepts approved RemoteVM and workers.dev origins", async () => {
+  for (const origin of ["https://remotevm.ir", "https://www.remotevm.ir", "https://shop.remotevm.ir", "https://remotevm-support.hutaraa.workers.dev"]) {
+    const response = await worker.fetch(new Request("https://support.remotevm.ir/api/health", { headers: { origin } }), { ASSETS: assets });
+    assert.equal(response.status, 200, origin);
+  }
+});
+
+test("chat returns structured cards for relevant verified product questions", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    choices: [{ message: { content: "دو مدل کارت کپچر در کاتالوگ معرفی شده‌اند." } }]
+  }), { status: 200 });
+  try {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      message: "کارت کپچر HDMI با EDID می‌خواهم"
+    }), { "cf-connecting-ip": "198.51.100.94" }), baseEnv);
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.products.length, 2);
+    assert.equal(result.products[0].id, "capture-card-edid");
+    assert.equal(result.products[1].id, "capture-card-edid-audio");
   } finally {
     globalThis.fetch = originalFetch;
   }

@@ -41,3 +41,10 @@ test("UI retains loading, error and offline states", () => {
   assert.match(js, /rate_limited/);
   assert.match(js, /service_not_configured/);
 });
+test("UI renders structured product cards using safe DOM text and validated links", () => {
+  assert.match(js, /product-card-list/);
+  assert.match(js, /textContent = product\.title/);
+  assert.match(js, /noopener noreferrer/);
+  assert.match(js, /result\.products/);
+  assert.match(css, /\.product-card-list/);
+});

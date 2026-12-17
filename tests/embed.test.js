@@ -14,7 +14,11 @@ test("P3 loader creates the iframe only after launcher interaction", () => {
 });
 
 test("P3 loader restricts parent origins and validates message source", () => {
-  assert.match(loader, /https:\/\/remotevm\.ir/);
+  assert.match(loader, /remotevm\.ir/);
+  assert.match(loader, /remotevm-support\.hutaraa\.workers\.dev/);
+  assert.match(loader, /endsWith\("\.remotevm\.ir"\)/);
+  assert.match(loader, /right: 24px/);
+  assert.doesNotMatch(loader, /inset-inline-end/);
   assert.match(loader, /event\.origin === supportOrigin/);
   assert.match(loader, /isLocalSupportHost && event\.origin === "null"/);
   assert.match(loader, /event\.source !== frame\.contentWindow/);

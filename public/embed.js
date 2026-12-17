@@ -1,11 +1,19 @@
 (() => {
   "use strict";
 
-  const allowedParentOrigins = new Set([
-    "https://remotevm.ir",
-    "http://127.0.0.1:8787",
-    "http://localhost:8787"
-  ]);
+  function isAllowedParentOrigin(origin) {
+    try {
+      const parsed = new URL(origin);
+      const host = parsed.hostname.toLowerCase();
+      const local = host === "127.0.0.1" || host === "localhost";
+      const allowedHost = host === "remotevm.ir" || host.endsWith(".remotevm.ir") ||
+        host === "remotevm-support.hutaraa.workers.dev" || local;
+      return allowedHost && (parsed.protocol === "https:" || (local && parsed.protocol === "http:")) &&
+        parsed.origin === origin;
+    } catch {
+      return false;
+    }
+  }
   const script = document.currentScript;
   if (!script || !script.src) return;
 
@@ -18,31 +26,32 @@
   ) return;
   if (
     scriptUrl.hostname !== "support.remotevm.ir" &&
+    scriptUrl.hostname !== "remotevm-support.hutaraa.workers.dev" &&
     !isLocalSupportHost
   ) return;
 
   const supportOrigin = scriptUrl.origin;
   const parentOrigin = window.location.origin;
-  if (!allowedParentOrigins.has(parentOrigin)) return;
+  if (!isAllowedParentOrigin(parentOrigin)) return;
   if (document.getElementById("remotevm-support-launcher")) return;
 
   const style = document.createElement("style");
   style.textContent = `
     #remotevm-support-launcher {
-      position: fixed; z-index: 2147483000; inset-inline-end: 24px; bottom: 24px;
+      position: fixed; z-index: 2147483000; right: 24px; bottom: 24px;
       min-width: 58px; height: 58px; padding: 0 18px; border: 1px solid #36b9c7;
       border-radius: 999px; background: #123b52; color: #fff;
       box-shadow: 0 8px 28px rgba(0,0,0,.28); font: 600 14px/1.2 Tahoma, sans-serif;
       cursor: pointer;
     }
     #remotevm-support-frame {
-      position: fixed; z-index: 2147483001; inset-inline-end: 24px; bottom: 96px;
+      position: fixed; z-index: 2147483001; right: 24px; bottom: 96px;
       width: min(420px, calc(100vw - 32px)); height: min(680px, calc(100dvh - 120px));
       border: 1px solid rgba(120,160,190,.3); border-radius: 20px; background: #0b1220;
       box-shadow: 0 18px 60px rgba(0,0,0,.34);
     }
     @media (max-width: 600px) {
-      #remotevm-support-launcher { inset-inline-end: 16px; bottom: 16px; }
+      #remotevm-support-launcher { right: 16px; bottom: 16px; }
       #remotevm-support-frame {
         inset: 0; width: 100%; height: 100dvh; max-height: 100dvh;
         border: 0; border-radius: 0;
