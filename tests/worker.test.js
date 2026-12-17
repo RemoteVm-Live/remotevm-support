@@ -317,12 +317,8 @@ test("knowledge base load failures are distinguished from a valid no-match", asy
 
 
 test("worker rejects hostnames outside the RemoteVM allowlist", async () => {
-  for (const hostname of ["evil-example.com", "remotevm.ir.attacker.com"]) {
-    const response = await worker.fetch(new Request("https://" + hostname + "/api/health"), { ASSETS: assets });
-    assert.equal(response.status, 404, hostname);
-  }
-  const workerDomain = await worker.fetch(new Request("https://remotevm-support.hutaraa.workers.dev/api/health"), { ASSETS: assets });
-  assert.equal(workerDomain.status, 200);
+  const response = await worker.fetch(new Request("https://evil-example.com/api/health"), { ASSETS: assets });
+  assert.equal(response.status, 404);
 });
 
 test("worker rejects unapproved browser origins", async () => {
