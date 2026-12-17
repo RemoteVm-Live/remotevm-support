@@ -6,19 +6,17 @@ import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
 export async function createHarness(persistPath) {
   const directory = persistPath || await mkdtemp(join(tmpdir(), "remotevm-support-do-"));
-  const miniflare = new Miniflare({
-    resourcePersistencePath: directory,
-    workers: [{
-      name: "support-storage-tests",
-      compatibilityDate: "2026-12-16",
-      modules: true,
-      scriptPath: fileURLToPath(new URL("./do-test-entry.js", import.meta.url)),
-      durableObjects: {
-        VISITOR_CONVERSATION: "VisitorConversation",
-        SUPPORT_DIRECTORY: "SupportDirectory"
-      }
-    }]
+  const options = convertV4MiniflareOptions({
+    scriptPath: fileURLToPath(new URL("./do-test-entry.js", import.meta.url)),
+    modules: true,
+    compatibilityDate: "2026-12-16",
+    durableObjects: {
+      VISITOR_CONVERSATION: "VisitorConversation",
+      SUPPORT_DIRECTORY: "SupportDirectory"
+    },
+    durableObjectsPersist: directory
   });
+  const miniflare = new Miniflare(options);
   await miniflare.ready;
   return {
     directory,
