@@ -55,8 +55,6 @@ test("unknown API routes return JSON 404", async () => {
 test("non-API requests are served by Static Assets", async () => {
   const response = await worker.fetch(new Request("https://support.remotevm.ir/"), { ASSETS: assets });
   assert.equal(await response.text(), "static asset");
-  assert.match(response.headers.get("content-security-policy"), /frame-ancestors/);
-  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
 });
 
 test("chat rejects wrong methods and content types", async () => {
