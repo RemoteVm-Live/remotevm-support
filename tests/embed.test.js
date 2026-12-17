@@ -6,6 +6,7 @@ const loader = await readFile(new URL("../public/embed.js", import.meta.url), "u
 const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../public/embed-demo.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/styles.css", import.meta.url), "utf8");
+const headers = await readFile(new URL("../public/_headers", import.meta.url), "utf8");
 
 test("P3 loader creates the iframe only after launcher interaction", () => {
   assert.match(loader, /launcher\.addEventListener\("click"/);
@@ -55,8 +56,12 @@ test("P3 iframe layout has a small-screen full-viewport mode", () => {
   assert.match(app, /is-embedded/);
   assert.match(css, /html\.is-embedded \.chat-panel/);
 });
-test("Worker static assets run through hostname enforcement", async () => {
+test("static assets use Cloudflare headers while only API paths run Worker-first", async () => {
   const config = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
-  assert.match(config, /run_worker_first/);
-  assert.ok(config.includes('"run_worker_first": ["/*"]'));
+  assert.ok(config.includes('"run_worker_first": ["/api/*"]'));
+  assert.match(headers, /Content-Security-Policy: frame-ancestors/);
+  assert.match(headers, /https:\/\/remotevm\.ir/);
+  assert.match(headers, /https:\/\/www\.remotevm\.ir/);
+  assert.match(headers, /https:\/\/\*\.remotevm\.ir/);
+  assert.match(headers, /https:\/\/remotevm-support\.hutaraa\.workers\.dev/);
 });
