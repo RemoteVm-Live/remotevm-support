@@ -26,11 +26,19 @@
   const embedMode = params.get("embed") === "1" && window.parent !== window;
   if (embedMode) document.documentElement.classList.add("is-embedded");
   const requestedParentOrigin = params.get("parentOrigin");
-  const allowedParentOrigins = new Set([
-    "https://remotevm.ir",
-    "http://127.0.0.1:8787",
-    "http://localhost:8787"
-  ]);
+  function isAllowedParentOrigin(origin) {
+    try {
+      const parsed = new URL(origin);
+      const host = parsed.hostname.toLowerCase();
+      const local = host === "127.0.0.1" || host === "localhost";
+      const allowedHost = host === "remotevm.ir" || host.endsWith(".remotevm.ir") ||
+        host === "remotevm-support.hutaraa.workers.dev" || local;
+      return allowedHost && (parsed.protocol === "https:" || (local && parsed.protocol === "http:")) &&
+        parsed.origin === origin;
+    } catch {
+      return false;
+    }
+  }
   let parentOrigin = null;
   const conversationHistory = [];
   let pendingController = null;
@@ -38,7 +46,7 @@
   if (embedMode && requestedParentOrigin) {
     try {
       const candidate = new URL(requestedParentOrigin).origin;
-      if (allowedParentOrigins.has(candidate)) parentOrigin = candidate;
+      if (isAllowedParentOrigin(candidate)) parentOrigin = candidate;
     } catch {
       parentOrigin = null;
     }
@@ -69,7 +77,7 @@
     input.style.height = Math.min(input.scrollHeight, 112) + "px";
   }
 
-  function addMessage(kind, text, label) {
+  function addMessage(kind, text, label, products = []) {
     const article = document.createElement("article");
     article.className = "message message-" + kind;
     const meta = document.createElement("span");
@@ -79,6 +87,59 @@
     bubble.className = "message-bubble";
     bubble.textContent = text;
     article.append(meta, bubble);
+
+    if (kind === "assistant" && Array.isArray(products) && products.length) {
+      const grid = document.createElement("div");
+      grid.className = "product-card-list";
+      products.slice(0, 2).forEach(product => {
+        if (!product || typeof product.title !== "string" || typeof product.url !== "string") return;
+        let destination;
+        try { destination = new URL(product.url); } catch { return; }
+        if (destination.protocol !== "https:" ||
+            !(destination.hostname === "remotevm.ir" || destination.hostname.endsWith(".remotevm.ir"))) return;
+
+        const card = document.createElement("article");
+        card.className = "product-card";
+        if (typeof product.image === "string") {
+          let imageUrl;
+          try { imageUrl = new URL(product.image); } catch { imageUrl = null; }
+          if (imageUrl && imageUrl.protocol === "https:" &&
+              (imageUrl.hostname === "remotevm.ir" || imageUrl.hostname.endsWith(".remotevm.ir"))) {
+            const image = document.createElement("img");
+            image.className = "product-card-image";
+            image.src = imageUrl.href;
+            image.alt = product.title;
+            image.loading = "lazy";
+            image.decoding = "async";
+            card.append(image);
+          }
+        }
+        const title = document.createElement("h3");
+        title.textContent = product.title;
+        const description = document.createElement("p");
+        description.textContent = typeof product.description === "string" ? product.description : "";
+        card.append(title, description);
+        if (Array.isArray(product.specifications) && product.specifications.length) {
+          const list = document.createElement("ul");
+          product.specifications.slice(0, 4).forEach(spec => {
+            if (typeof spec !== "string") return;
+            const item = document.createElement("li");
+            item.textContent = spec;
+            list.append(item);
+          });
+          card.append(list);
+        }
+        const link = document.createElement("a");
+        link.href = destination.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "مشاهده در کاتالوگ RemoteVM";
+        card.append(link);
+        grid.append(card);
+      });
+      if (grid.childElementCount) article.append(grid);
+    }
+
     messageList.append(article);
     messageList.parentElement.scrollTop = messageList.parentElement.scrollHeight;
   }
@@ -121,7 +182,7 @@
         { role: "assistant", content: result.reply }
       );
       if (conversationHistory.length > 6) conversationHistory.splice(0, conversationHistory.length - 6);
-      addMessage("assistant", result.reply, "پشتیبانی RemoteVM");
+      addMessage("assistant", result.reply, "پشتیبانی RemoteVM", result.products);
       setState("idle", "پاسخ دریافت شد.");
     } catch (error) {
       if (error.name !== "AbortError") {

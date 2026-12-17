@@ -19,6 +19,90 @@ const RATE_LIMIT_REQUESTS = 5;
 const RATE_LIMIT_WINDOW_MS = 60000;
 const MAX_KNOWLEDGE_CHARS = 7000;
 const MAX_KNOWLEDGE_SECTIONS = 3;
+const MAX_HISTORY_RANKING_SCORE = 4;
+
+const WORKER_HOSTS = new Set([
+  "remotevm-support.hutaraa.workers.dev"
+]);
+
+function isAllowedHostname(hostname) {
+  const host = String(hostname || "").toLowerCase().replace(/\\.$/, "");
+  return host === "remotevm.ir" ||
+    host.endsWith(".remotevm.ir") ||
+    WORKER_HOSTS.has(host) ||
+    host === "localhost" ||
+    host === "127.0.0.1";
+}
+
+function isAllowedOrigin(origin, requestHostname) {
+  if (!origin) return true;
+  if (origin === "null") {
+    return requestHostname === "localhost" || requestHostname === "127.0.0.1";
+  }
+  try {
+    const parsed = new URL(origin);
+    const local = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+    return (parsed.protocol === "https:" || (local && parsed.protocol === "http:")) &&
+      isAllowedHostname(parsed.hostname) &&
+      parsed.origin === origin;
+  } catch {
+    return false;
+  }
+}
+
+const PRODUCT_CATALOG = [
+  {
+    id: "capture-card-edid",
+    title: "کارت کپچر HDMI با EDID",
+    image: "https://remotevm.ir/product/RemoteVm-capture-card-V1-03.jpg",
+    description: "کارت کپچر HDMI به USB با شبیه‌ساز EDID و حالت وبکم؛ مناسب استریمینگ، ضبط و آزمون آنلاین.",
+    specifications: ["حداکثر کیفیت اعلام‌شده 4K@30fps", "شبیه‌ساز EDID", "Plug & Play طبق کاتالوگ"],
+    url: "https://remotevm.ir/product/%DA%A9%D8%A7%D8%B1%D8%AA-%DA%A9%D9%BE%DA%86%D8%B1-hdmi-edid-and-webcam-emulator.html"
+  },
+  {
+    id: "capture-card-edid-audio",
+    title: "کارت کپچر HDMI با EDID و ورودی/خروجی صدا",
+    image: "https://remotevm.ir/product/RemoteVm-HDMI-capture-card-with-EDID-2.jpg",
+    description: "مدل دارای ورودی میکروفون و خروجی هدفون، EDID پیشرفته و حالت وبکم.",
+    specifications: ["4K@60fps طبق کاتالوگ", "ورودی میکروفون", "خروجی هدفون"],
+    url: "https://remotevm.ir/product/%DA%A9%D8%A7%D8%B1%D8%AA-%DA%A9%D9%BE%DA%86%D8%B1-hdmi-edid-and-webcam-emulator2.html"
+  },
+  {
+    id: "mini-image-server",
+    title: "مینی سرور انتقال تصویر",
+    image: "https://remotevm.ir/product/RemoteVm-mini-stream-server.jpg",
+    description: "راهکار معرفی‌شده برای انتقال تصویر، استریمینگ و ویدیوکنفرانس با رابط وب‌محور.",
+    specifications: ["پردازنده ARM", "کنترل از راه دور", "کاربرد در جلسات آنلاین و پخش زنده"],
+    url: "https://remotevm.ir/product/mini-server.html"
+  },
+  {
+    id: "vmware-home-edition",
+    title: "آموزش ریموت VMware Home Edition",
+    description: "صفحه رسمی محصول آموزشی RemoteVM؛ جزئیات سرفصل‌ها و پیش‌نیازها را در صفحه محصول بررسی کنید.",
+    specifications: ["صفحه رسمی آموزش در کاتالوگ RemoteVM"],
+    url: "https://remotevm.ir/product/%D8%A2%D9%85%D9%88%D8%B2%D8%B4-%D8%B1%DB%8C%D9%85%D9%88%D8%AA-vmware-home-edition.html"
+  }
+];
+
+function selectProducts(query, history, knowledgeStatus) {
+  if (knowledgeStatus !== "matched") return [];
+  const context = normalizeKnowledgeText([
+    ...(Array.isArray(history) ? history.filter(item => item && item.role === "user" && typeof item.content === "string").slice(-3).map(item => item.content) : []),
+    query
+  ].join(" "));
+  const wantsCapture = /کپچر|capture|hdmi|edid|پلی استیشن|playstation|ps ?[45]|xbox|کنسول|میکروفون|هدفون/.test(context);
+  const wantsAudio = /میکروفون|microphone|هدفون|headphone|خروجی صدا|ورودی صدا|audio/.test(context);
+  const wantsServer = /مینی سرور|mini server|سرور انتقال تصویر/.test(context);
+  const wantsVmware = /vmware|وی ام ویر|آموزش ریموت/.test(context);
+  const selected = [];
+  if (wantsCapture) {
+    if (wantsAudio) selected.push(PRODUCT_CATALOG[1]);
+    else selected.push(PRODUCT_CATALOG[0], PRODUCT_CATALOG[1]);
+  }
+  if (wantsServer) selected.push(PRODUCT_CATALOG[2]);
+  if (wantsVmware) selected.push(PRODUCT_CATALOG[3]);
+  return selected.slice(0, 2);
+}
 
 function normalizeKnowledgeText(value) {
   return String(value || "").toLowerCase()
@@ -36,6 +120,9 @@ function normalizeKnowledgeText(value) {
 const KNOWLEDGE_STOP_WORDS = new Set([
   "با", "چی", "چه", "دارید", "داره", "برای", "است", "هست", "می", "شود",
   "من", "شما", "این", "اون", "آن", "یک", "رو", "را", "از", "به", "در",
+  "هم", "کار", "کند", "کنم", "کنید", "کنه", "میکند", "میشه", "میشود",
+  "آیا", "چیست", "چطور", "چگونه", "چقدر", "چقدره", "کدام", "چرا", "کجا",
+  "دارد", "دارند", "باشد", "باشه", "هستند", "کرد",
   "the", "what", "which", "with", "for", "do", "you", "have", "is", "are"
 ]);
 
@@ -63,12 +150,81 @@ function knowledgeQueryTerms(query) {
   return [...terms].filter(term => term.length > 1);
 }
 
-function getKnowledgeQuery(query, history) {
+function getKnowledgeQueryTerms(query, history) {
+  const currentTerms = knowledgeQueryTerms(query);
+  const currentSet = new Set(currentTerms);
+  const historyTerms = new Set();
   const priorUserMessages = Array.isArray(history)
     ? history.filter(item => item && item.role === "user" && typeof item.content === "string")
-      .slice(-3).map(item => item.content.slice(0, MAX_MESSAGE_CHARS))
-    : [];
-  return [...priorUserMessages, query].join(" ");
+      .slice(-3) : [];
+  for (const item of priorUserMessages) {
+    for (const term of knowledgeQueryTerms(item.content.slice(0, MAX_MESSAGE_CHARS))) {
+      if (!currentSet.has(term)) historyTerms.add(term);
+    }
+  }
+  return { currentTerms, historyTerms: [...historyTerms] };
+}
+
+function extractKnowledgeSections(markdown) {
+  const units = [];
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  let parentHeading = "";
+  let parentLines = null;
+  let subsection = null;
+
+  const flushSubsection = () => {
+    if (!subsection) return;
+    const body = subsection.lines.slice(1).join("\n").trim();
+    if (body) {
+      const subsectionLines = subsection.lines.join("\n").trim();
+      units.push({
+        heading: parentHeading.replace(/^##\s+/, "") + " " + subsection.lines[0].replace(/^###\s+/, ""),
+        content: parentHeading + "\n\n" + subsectionLines
+      });
+    }
+    subsection = null;
+  };
+
+  const flushParentPreamble = () => {
+    if (!parentLines) return;
+    const preamble = parentLines.slice(1).join("\n").trim();
+    if (preamble) {
+      units.push({
+        heading: parentLines[0].replace(/^##\s+/, ""),
+        content: parentLines.join("\n").trim()
+      });
+    }
+    parentLines = null;
+  };
+
+  for (const line of lines) {
+    if (/^##\s+/.test(line) && !/^###\s+/.test(line)) {
+      flushSubsection();
+      flushParentPreamble();
+      parentHeading = line.trim();
+      parentLines = [line];
+    } else if (/^###\s+/.test(line)) {
+      if (!parentHeading) continue;
+      flushSubsection();
+      flushParentPreamble();
+      subsection = { lines: [line] };
+    } else if (subsection) {
+      subsection.lines.push(line);
+    } else if (parentLines) {
+      parentLines.push(line);
+    }
+  }
+  flushSubsection();
+  flushParentPreamble();
+  return units;
+}
+
+function countTermMatches(terms, termSet) {
+  let count = 0;
+  for (const term of terms) {
+    if (termSet.has(term)) count++;
+  }
+  return count;
 }
 
 async function retrieveKnowledge(env, request, query, history = []) {
@@ -95,25 +251,39 @@ async function retrieveKnowledge(env, request, query, history = []) {
   }
   if (!markdown.trim()) return { status: "unavailable", excerpts: "" };
 
-  const sections = markdown.split(/^##\s+/m).slice(1).map(section =>
-    "## " + section.trim()
-  ).filter(section => section.length > 3);
-  const contextualQuery = getKnowledgeQuery(query, history);
-  const terms = knowledgeQueryTerms(contextualQuery);
-  if (!terms.length) return { status: "no_match", excerpts: "" };
+  const sections = extractKnowledgeSections(markdown);
+  const { currentTerms, historyTerms } = getKnowledgeQueryTerms(query, history);
+  if (!currentTerms.length) return { status: "no_match", excerpts: "" };
 
-  const normalizedQuery = normalizeKnowledgeText(contextualQuery);
-  const ranked = sections.map((content, index) => {
-    const heading = normalizeKnowledgeText(content.split("\n", 1)[0].replace(/^##\s*/, ""));
-    const body = normalizeKnowledgeText(content);
-    const headingTerms = new Set(heading.split(" "));
-    const bodyTerms = new Set(body.split(" "));
-    const headingScore = terms.reduce((total, term) => total + (headingTerms.has(term) ? 4 : 0), 0);
-    const bodyScore = terms.reduce((total, term) => total + (bodyTerms.has(term) ? 1 : 0), 0);
+  const normalizedQuery = normalizeKnowledgeText(query);
+  const ranked = sections.map((section, index) => {
+    const heading = normalizeKnowledgeText(section.heading);
+    const body = normalizeKnowledgeText(
+      section.content.split("\n").filter(line => !/^#{2,3}\s+/.test(line)).join("\n")
+    );
+    const headingTerms = new Set(heading.split(" ").filter(Boolean));
+    const bodyTerms = new Set(body.split(" ").filter(Boolean));
+    const currentHeadingHits = countTermMatches(currentTerms, headingTerms);
+    const currentBodyHits = countTermMatches(currentTerms, bodyTerms);
+    const historyHeadingHits = countTermMatches(historyTerms, headingTerms);
+    const historyBodyHits = countTermMatches(historyTerms, bodyTerms);
     const phraseScore = normalizedQuery.length > 5 && heading.includes(normalizedQuery) ? 5 : 0;
-    return { content: content.trim(), score: headingScore + bodyScore + phraseScore, headingScore, bodyScore, index };
-  }).filter(section => section.score >= 3 && (section.headingScore > 0 || section.bodyScore >= 3))
-    .sort((a, b) => b.score - a.score || b.headingScore - a.headingScore || a.index - b.index)
+    const qualifies = currentHeadingHits > 0 || currentBodyHits >= 3;
+    // History is supporting context only; keep it below the minimum current-evidence score.
+    const historyScore = Math.min(
+      historyHeadingHits * 2 + historyBodyHits,
+      MAX_HISTORY_RANKING_SCORE
+    );
+    const score = currentHeadingHits * 8 + currentBodyHits * 2 + historyScore + phraseScore;
+    return {
+      content: section.content,
+      score,
+      currentHeadingHits,
+      qualifies,
+      index
+    };
+  }).filter(section => section.qualifies)
+    .sort((a, b) => b.score - a.score || b.currentHeadingHits - a.currentHeadingHits || a.index - b.index)
     .slice(0, MAX_KNOWLEDGE_SECTIONS);
 
   let total = 0;
@@ -308,6 +478,7 @@ async function handleChat(request, env) {
 
   return json({
     reply: answer.trim(),
+    products: selectProducts(payload.message.trim(), payload.history, knowledgeResult.status),
     usage: result.usage && typeof result.usage.total_tokens === "number"
       ? { total_tokens: result.usage.total_tokens }
       : null
@@ -317,6 +488,14 @@ async function handleChat(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (!isAllowedHostname(url.hostname)) {
+      return json({ error: "not_found" }, 404);
+    }
+    const origin = request.headers.get("origin");
+    if (!isAllowedOrigin(origin, url.hostname)) {
+      return json({ error: "origin_not_allowed" }, 403);
+    }
 
     if (url.pathname === "/api/health") {
       if (request.method !== "GET") {
