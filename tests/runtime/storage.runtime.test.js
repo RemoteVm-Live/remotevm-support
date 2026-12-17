@@ -158,3 +158,19 @@ test("visitor WebSocket messages are persisted and queued before Telegram delive
   assert.equal(messages.result.length, 1);
   assert.equal(messages.result[0].delivery_status, "pending");
 });
+
+
+test("Telegram chat identifiers reject missing and non-numeric values", async t => {
+  const h = await createHarness();
+  t.after(() => h.close());
+  const stub = await h.visitor("chat-validation");
+  await call(stub, { action: "ensure", visitorId: "chat-validation", tokenHash: "hash" });
+  const missing = await call(stub, { action: "topic", visitorId: "chat-validation", threadId: 12 });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.error, "invalid_telegram_chat_id");
+  const invalid = await call(stub, {
+    action: "topic", visitorId: "chat-validation", chatId: "undefined", threadId: 12
+  });
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.error, "invalid_telegram_chat_id");
+});
