@@ -462,5 +462,6 @@
 
   updateNetworkState();
   updateComposer();
+  ensureSupportSession();
   notifyParent("READY");
 })();
