@@ -8,6 +8,10 @@ on:
     branches:
       - feat/human-support-telegram-websocket
 
+concurrency:
+  group: worker-tests-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
