@@ -2,6 +2,15 @@ const MAX_RETAINED_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 4000;
 const MAX_PROFILE_NAME_CHARS = 80;
 const MAX_PROFILE_PHONE_CHARS = 32;
+const DELIVERY_STATUSES = new Set(["stored", "pending", "sent", "failed"]);
+
+export class SupportStorageError extends Error {
+  constructor(code, message = code) {
+    super(message);
+    this.name = "SupportStorageError";
+    this.code = code;
+  }
+}
 
 function nowSeconds() {
   return Math.floor(Date.now() / 1000);
@@ -34,6 +43,16 @@ function initializeSqlite(ctx, statements) {
   }
 }
 
+function assertPositiveSafeInteger(value, field) {
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new TypeError(`invalid_${field}`);
+  }
+}
+
+function assertVisitorId(visitorId) {
+  return requiredText(visitorId, 128, "visitor_id");
+}
+
 const VISITOR_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS visitor_profile (
     visitor_id TEXT PRIMARY KEY,
@@ -63,6 +82,7 @@ const VISITOR_SCHEMA = [
     created_at INTEGER NOT NULL,
     telegram_message_id INTEGER,
     delivery_status TEXT NOT NULL DEFAULT 'stored'
+      CHECK (delivery_status IN ('stored', 'pending', 'sent', 'failed'))
   )`,
   `CREATE INDEX IF NOT EXISTS idx_messages_created_at ON messages(created_at)`,
   `CREATE TABLE IF NOT EXISTS processed_updates (
@@ -99,9 +119,28 @@ export class VisitorConversation {
     initializeSqlite(ctx, VISITOR_SCHEMA);
   }
 
+  currentVisitorId() {
+    const profile = rows(this.ctx.storage.sql.exec(
+      "SELECT visitor_id FROM visitor_profile LIMIT 1"
+    ))[0];
+    return profile?.visitor_id || null;
+  }
+
+  assertOwner(visitorId) {
+    const id = assertVisitorId(visitorId);
+    const owner = this.currentVisitorId();
+    if (!owner) throw new SupportStorageError("not_found");
+    if (owner !== id) throw new SupportStorageError("visitor_mismatch");
+    return id;
+  }
+
   ensureConversation(visitorId, capabilityTokenHash) {
-    const id = requiredText(visitorId, 128, "visitor_id");
+    const id = assertVisitorId(visitorId);
     const tokenHash = requiredText(capabilityTokenHash, 256, "token_hash");
+    const owner = this.currentVisitorId();
+    if (owner && owner !== id) {
+      throw new SupportStorageError("visitor_mismatch");
+    }
     const now = nowSeconds();
     this.ctx.storage.sql.exec(
       `INSERT INTO visitor_profile (visitor_id, created_at, updated_at)
@@ -116,15 +155,21 @@ export class VisitorConversation {
        ON CONFLICT(id) DO NOTHING`,
       id, tokenHash, now, now
     );
-    const result = rows(this.ctx.storage.sql.exec(
-      `SELECT id, mode, telegram_chat_id, message_thread_id, last_sequence, updated_at
-       FROM conversation_state WHERE id = ?`,
-      id
-    ));
-    return result[0] || null;
+    return this.getConversation();
   }
 
-  getConversation() {
+  rotateCapabilityTokenHash(visitorId, newTokenHash) {
+    const id = this.assertOwner(visitorId);
+    const hash = requiredText(newTokenHash, 256, "token_hash");
+    this.ctx.storage.sql.exec(
+      "UPDATE conversation_state SET capability_token_hash = ?, updated_at = ? WHERE id = ?",
+      hash, nowSeconds(), id
+    );
+    return true;
+  }
+
+  getConversation(visitorId) {
+    if (visitorId != null) this.assertOwner(visitorId);
     return rows(this.ctx.storage.sql.exec(
       `SELECT id, mode, telegram_chat_id, message_thread_id, last_sequence, updated_at
        FROM conversation_state LIMIT 1`
@@ -134,13 +179,16 @@ export class VisitorConversation {
   verifyCapabilityTokenHash(tokenHash) {
     if (typeof tokenHash !== "string" || !tokenHash) return false;
     const stored = rows(this.ctx.storage.sql.exec(
-      `SELECT capability_token_hash FROM conversation_state LIMIT 1`
+      "SELECT capability_token_hash FROM conversation_state LIMIT 1"
     ))[0];
     return Boolean(stored && stored.capability_token_hash === tokenHash);
   }
 
   updateProfile(visitorId, profile = {}) {
-    const id = requiredText(visitorId, 128, "visitor_id");
+    const id = this.assertOwner(visitorId);
+    if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
+      throw new TypeError("invalid_profile");
+    }
     const name = optionalText(profile.displayName, MAX_PROFILE_NAME_CHARS, "display_name");
     const phone = optionalText(profile.phone, MAX_PROFILE_PHONE_CHARS, "phone");
     const now = nowSeconds();
@@ -150,46 +198,63 @@ export class VisitorConversation {
        WHERE visitor_id = ?`,
       name, phone, now, id
     );
-    return rows(this.ctx.storage.sql.exec(
-      `SELECT visitor_id, display_name, phone, created_at, updated_at
-       FROM visitor_profile WHERE visitor_id = ?`,
-      id
-    ))[0] || null;
+    return this.getProfile();
   }
 
-  setMode(mode) {
+  setMode(mode, visitorId) {
     if (mode !== "ai" && mode !== "human") throw new TypeError("invalid_mode");
-    this.ctx.storage.sql.exec(
-      `UPDATE conversation_state SET mode = ?, updated_at = ? WHERE id = (SELECT id FROM conversation_state LIMIT 1)`,
+    if (visitorId != null) this.assertOwner(visitorId);
+    const result = this.ctx.storage.sql.exec(
+      `UPDATE conversation_state SET mode = ?, updated_at = ?
+       WHERE id = (SELECT id FROM conversation_state LIMIT 1)`,
       mode, nowSeconds()
     );
+    if (result?.rowsWritten === 0) throw new SupportStorageError("not_found");
     return this.getConversation();
   }
 
-  setTelegramTopic(chatId, threadId) {
+  setTelegramTopic(chatId, threadId, visitorId) {
+    if (visitorId != null) this.assertOwner(visitorId);
     const chat = requiredText(String(chatId), 64, "telegram_chat_id");
-    if (!Number.isSafeInteger(threadId) || threadId <= 0) {
-      throw new TypeError("invalid_message_thread_id");
-    }
-    this.ctx.storage.sql.exec(
+    assertPositiveSafeInteger(threadId, "message_thread_id");
+    const result = this.ctx.storage.sql.exec(
       `UPDATE conversation_state
        SET telegram_chat_id = ?, message_thread_id = ?, updated_at = ?
        WHERE id = (SELECT id FROM conversation_state LIMIT 1)`,
       chat, threadId, nowSeconds()
     );
+    if (result?.rowsWritten === 0) throw new SupportStorageError("not_found");
     return this.getConversation();
   }
 
   appendMessage(message) {
-    if (!message || !["visitor", "operator", "system"].includes(message.source)) {
+    if (!message || typeof message !== "object" || Array.isArray(message) ||
+        !["visitor", "operator", "system"].includes(message.source)) {
       throw new TypeError("invalid_message_source");
     }
     const messageId = requiredText(message.messageId, 128, "message_id");
     const body = requiredText(message.body, MAX_MESSAGE_CHARS, "message");
     const clientMessageId = optionalText(message.clientMessageId, 128, "client_message_id");
-    const senderTelegramId = message.senderTelegramId == null ? null : String(message.senderTelegramId);
+    let senderTelegramId = null;
+    if (message.senderTelegramId != null) {
+      if (Number.isSafeInteger(message.senderTelegramId) && message.senderTelegramId > 0) {
+        senderTelegramId = String(message.senderTelegramId);
+      } else if (typeof message.senderTelegramId === "string" &&
+          /^[1-9][0-9]{0,19}$/.test(message.senderTelegramId)) {
+        senderTelegramId = message.senderTelegramId;
+      } else {
+        throw new TypeError("invalid_sender_telegram_id");
+      }
+    }
     const senderDisplayName = optionalText(message.senderDisplayName, MAX_PROFILE_NAME_CHARS, "sender_display_name");
-    const createdAt = Number.isSafeInteger(message.createdAt) ? message.createdAt : nowSeconds();
+    const createdAt = message.createdAt == null ? nowSeconds() : message.createdAt;
+    if (!Number.isSafeInteger(createdAt) || createdAt <= 0) {
+      throw new TypeError("invalid_created_at");
+    }
+    const telegramMessageId = message.telegramMessageId == null ? null : message.telegramMessageId;
+    if (telegramMessageId != null) assertPositiveSafeInteger(telegramMessageId, "telegram_message_id");
+    const deliveryStatus = message.deliveryStatus == null ? "stored" : message.deliveryStatus;
+    if (!DELIVERY_STATUSES.has(deliveryStatus)) throw new TypeError("invalid_delivery_status");
 
     this.ctx.storage.sql.exec(
       `INSERT INTO messages
@@ -197,12 +262,13 @@ export class VisitorConversation {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT DO NOTHING`,
       messageId, clientMessageId, message.source, senderTelegramId, senderDisplayName,
-      body, createdAt, message.telegramMessageId ?? null, message.deliveryStatus || "stored"
+      body, createdAt, telegramMessageId, deliveryStatus
     );
 
     this.ctx.storage.sql.exec(
       `UPDATE conversation_state
-       SET last_sequence = COALESCE((SELECT MAX(sequence) FROM messages), 0), updated_at = ?
+       SET last_sequence = MAX(last_sequence, COALESCE((SELECT MAX(sequence) FROM messages), 0)),
+           updated_at = ?
        WHERE id = (SELECT id FROM conversation_state LIMIT 1)`,
       nowSeconds()
     );
@@ -222,13 +288,14 @@ export class VisitorConversation {
   }
 
   listMessages(afterSequence = 0) {
-    const cursor = Number.isSafeInteger(afterSequence) && afterSequence >= 0 ? afterSequence : 0;
+    if (!Number.isSafeInteger(afterSequence) || afterSequence < 0) {
+      throw new TypeError("invalid_after_sequence");
+    }
     return rows(this.ctx.storage.sql.exec(
       `SELECT sequence, message_id, client_message_id, source, sender_telegram_id,
               sender_display_name, body, created_at, telegram_message_id, delivery_status
-       FROM messages WHERE sequence > ? ORDER BY sequence DESC LIMIT ?
-      `,
-      cursor, MAX_RETAINED_MESSAGES
+       FROM messages WHERE sequence > ? ORDER BY sequence DESC LIMIT ?`,
+      afterSequence, MAX_RETAINED_MESSAGES
     )).reverse();
   }
 
@@ -236,11 +303,13 @@ export class VisitorConversation {
     if (!Number.isSafeInteger(updateId) || updateId < 0) {
       throw new TypeError("invalid_update_id");
     }
-    const result = this.ctx.storage.sql.exec(
+    const cursor = this.ctx.storage.sql.exec(
       `INSERT OR IGNORE INTO processed_updates (update_id, processed_at) VALUES (?, ?)`,
       updateId, nowSeconds()
     );
-    return result?.rowsWritten === 1;
+    // SQLite cursor metadata may be finalized lazily; consume it before reading rowsWritten.
+    rows(cursor);
+    return cursor?.rowsWritten === 1;
   }
 
   getProfile() {
@@ -259,18 +328,31 @@ export class SupportDirectory {
 
   registerTopic(chatId, threadId, visitorId) {
     const chat = requiredText(String(chatId), 64, "telegram_chat_id");
-    const visitor = requiredText(visitorId, 128, "visitor_id");
-    if (!Number.isSafeInteger(threadId) || threadId <= 0) {
-      throw new TypeError("invalid_message_thread_id");
+    const visitor = assertVisitorId(visitorId);
+    assertPositiveSafeInteger(threadId, "message_thread_id");
+
+    const byTopic = this.findVisitor(chat, threadId);
+    const byVisitor = this.findTopic(visitor);
+    if (byTopic === visitor && byVisitor?.telegram_chat_id === chat &&
+        byVisitor?.message_thread_id === threadId) return visitor;
+    if (byTopic && byTopic !== visitor) {
+      throw new SupportStorageError("topic_owned_by_another_visitor");
     }
-    this.ctx.storage.sql.exec(
-      `INSERT INTO topic_routes (telegram_chat_id, message_thread_id, visitor_id, created_at)
-       VALUES (?, ?, ?, ?)
-       ON CONFLICT(telegram_chat_id, message_thread_id) DO UPDATE SET visitor_id = excluded.visitor_id
-       WHERE topic_routes.visitor_id = excluded.visitor_id`,
-      chat, threadId, visitor, nowSeconds()
-    );
-    return this.findVisitor(chat, threadId);
+    if (byVisitor && (byVisitor.telegram_chat_id !== chat ||
+        byVisitor.message_thread_id !== threadId)) {
+      throw new SupportStorageError("visitor_already_has_topic");
+    }
+
+    try {
+      this.ctx.storage.sql.exec(
+        `INSERT INTO topic_routes (telegram_chat_id, message_thread_id, visitor_id, created_at)
+         VALUES (?, ?, ?, ?)`,
+        chat, threadId, visitor, nowSeconds()
+      );
+    } catch (error) {
+      throw new SupportStorageError("topic_mapping_conflict", error?.message || "topic_mapping_conflict");
+    }
+    return visitor;
   }
 
   findVisitor(chatId, threadId) {
@@ -283,7 +365,7 @@ export class SupportDirectory {
   }
 
   findTopic(visitorId) {
-    const visitor = requiredText(visitorId, 128, "visitor_id");
+    const visitor = assertVisitorId(visitorId);
     return rows(this.ctx.storage.sql.exec(
       `SELECT telegram_chat_id, message_thread_id, visitor_id, created_at
        FROM topic_routes WHERE visitor_id = ?`,
