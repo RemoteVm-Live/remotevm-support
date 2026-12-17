@@ -47,4 +47,7 @@ test("UI renders structured product cards using safe DOM text and validated link
   assert.match(js, /noopener noreferrer/);
   assert.match(js, /result\.products/);
   assert.match(css, /\.product-card-list/);
+  assert.match(js, /image\.loading = "lazy"/);
+  assert.match(js, /imageUrl\.hostname === "remotevm\.ir"/);
+  assert.match(css, /\.product-card-image/);
 });
