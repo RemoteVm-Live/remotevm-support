@@ -163,7 +163,13 @@ export class VisitorConversation extends VisitorConversationStorage {
     const outboxId = crypto.randomUUID();
     const text = payload.text.trim();
     let stored;
+    let duplicate = null;
     await this.ctx.storage.transaction(async () => {
+      duplicate = rows(this.ctx.storage.sql.exec(
+        "SELECT sequence, delivery_status FROM messages WHERE client_message_id = ?",
+        payload.client_message_id
+      ))[0] || null;
+      if (duplicate) return;
       stored = this.appendMessage({
         messageId,
         clientMessageId: payload.client_message_id,
@@ -184,7 +190,16 @@ export class VisitorConversation extends VisitorConversationStorage {
         nowSeconds()
       );
     });
-    await this.ctx.storage.setAlarm(Date.now() + 5000);
+    if (duplicate) {
+      socket.send(JSON.stringify({
+        type: "ack",
+        client_message_id: payload.client_message_id,
+        delivery_status: duplicate.delivery_status,
+        sequence: duplicate.sequence
+      }));
+      return;
+    }
+    await this.ctx.storage.setAlarm(Date.now() + 15000);
     await this.deliverOutbox(outboxId, socket, payload.client_message_id, stored);
   }
 
