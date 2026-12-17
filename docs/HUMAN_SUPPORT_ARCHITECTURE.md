@@ -72,6 +72,8 @@ Branch: `feat/human-support-telegram-websocket`
 - `telegram_chat_id TEXT NULL`
 - `message_thread_id INTEGER NULL`
 - `last_sequence INTEGER`
+- `capability_token_hash TEXT` — هش توکن مجوز؛ هرگز توکن خام ذخیره نمی‌شود.
+- `created_at INTEGER`
 - `updated_at INTEGER`
 
 **messages**
