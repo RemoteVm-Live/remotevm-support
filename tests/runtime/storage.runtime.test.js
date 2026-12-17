@@ -154,6 +154,16 @@ test("visitor WebSocket messages are persisted and queued before Telegram delive
   assert.equal(response.ok, true);
   assert.equal(response.result.at(-1).type, "ack");
   assert.equal(response.result.at(-1).delivery_status, "pending");
+  const duplicate = await call(stub, {
+    action: "socketMessage",
+    message: {
+      type: "message",
+      client_message_id: "client-message-0001",
+      text: "سلام، به راهنمایی نیاز دارم"
+    }
+  });
+  assert.equal(duplicate.result.at(-1).type, "ack");
+  assert.equal((await call(stub, { action: "outboxCount" })).result, 1);
   const messages = await call(stub, { action: "messages" });
   assert.equal(messages.result.length, 1);
   assert.equal(messages.result[0].delivery_status, "pending");
