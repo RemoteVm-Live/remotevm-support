@@ -15,6 +15,7 @@ function makeEnv() {
           telegram_chat_id: null, message_thread_id: null, messages: []
         };
         visitors.set(id, {
+          state,
           async ensureConversation(visitorId, hash) {
             if (state.id !== visitorId) throw new Error("visitor_mismatch");
             state.capability_token_hash ||= hash;
@@ -161,7 +162,7 @@ test("Telegram webhook records only allowlisted operator messages for a mapped t
     "x-telegram-bot-api-secret-token": "test-webhook-secret"
   }), env);
   assert.equal(response.status, 200);
-  const state = visitors.get(session.visitor_id);
+  const state = visitors.get(session.visitor_id).state;
   assert.equal(state.messages.length, 1);
   assert.equal(state.messages[0].body, "پاسخ کارشناس");
 });
