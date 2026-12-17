@@ -337,7 +337,7 @@ export class SupportDirectory {
   }
 
   registerTopic(chatId, threadId, visitorId) {
-    const chat = requiredText(String(chatId), 64, "telegram_chat_id");
+    const chat = assertTelegramChatId(chatId);
     const visitor = assertVisitorId(visitorId);
     assertPositiveSafeInteger(threadId, "message_thread_id");
 
@@ -369,7 +369,7 @@ export class SupportDirectory {
   }
 
   findVisitor(chatId, threadId) {
-    const chat = requiredText(String(chatId), 64, "telegram_chat_id");
+    const chat = assertTelegramChatId(chatId);
     if (!Number.isSafeInteger(threadId) || threadId <= 0) return null;
     return rows(this.ctx.storage.sql.exec(
       `SELECT visitor_id FROM topic_routes WHERE telegram_chat_id = ? AND message_thread_id = ?`,
