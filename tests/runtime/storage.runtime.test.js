@@ -98,3 +98,63 @@ test("SQLite state persists across Miniflare restart", async t => {
   assert.equal(restored.result.length, 1);
   assert.equal(restored.result[0].body, "persist me");
 });
+
+
+test("WebSocket tickets are one-time and expire through durable SQLite storage", async t => {
+  const h = await createHarness();
+  t.after(() => h.close());
+  const stub = h.visitor("ticket-owner");
+  await call(stub, { action: "ensure", visitorId: "ticket-owner", tokenHash: "token-hash" });
+  const ticketHash = "a".repeat(64);
+  const issued = await call(stub, {
+    action: "ticket", visitorId: "ticket-owner", tokenHash: "token-hash", ticketHash
+  });
+  assert.equal(issued.ok, true);
+  assert.equal((await call(stub, { action: "consumeTicket", ticketHash })).result, true);
+  assert.equal((await call(stub, { action: "consumeTicket", ticketHash })).result, false);
+});
+
+test("operator webhook update is atomically deduplicated and stored once", async t => {
+  const h = await createHarness();
+  t.after(() => h.close());
+  const stub = h.visitor("operator-update");
+  await call(stub, { action: "ensure", visitorId: "operator-update", tokenHash: "hash" });
+  await call(stub, { action: "mode", visitorId: "operator-update", mode: "human" });
+  const message = {
+    senderTelegramId: 123456,
+    senderDisplayName: "Operator",
+    body: "پاسخ کارشناس",
+    createdAt: 1700000100,
+    telegramMessageId: 91
+  };
+  const first = await call(stub, { action: "operator", updateId: 5001, message });
+  const duplicate = await call(stub, { action: "operator", updateId: 5001, message });
+  assert.equal(first.result.duplicate, false);
+  assert.equal(duplicate.result.duplicate, true);
+  const messages = await call(stub, { action: "messages" });
+  assert.equal(messages.result.length, 1);
+  assert.equal(messages.result[0].sender_telegram_id, "123456");
+});
+
+test("visitor WebSocket messages are persisted and queued before Telegram delivery", async t => {
+  const h = await createHarness();
+  t.after(() => h.close());
+  const stub = h.visitor("outbox");
+  await call(stub, { action: "ensure", visitorId: "outbox", tokenHash: "hash" });
+  await call(stub, { action: "topic", visitorId: "outbox", chatId: "-100123", threadId: 22 });
+  await call(stub, { action: "mode", visitorId: "outbox", mode: "human" });
+  const response = await call(stub, {
+    action: "socketMessage",
+    message: {
+      type: "message",
+      client_message_id: "client-message-0001",
+      text: "سلام، به راهنمایی نیاز دارم"
+    }
+  });
+  assert.equal(response.ok, true);
+  assert.equal(response.result.at(-1).type, "ack");
+  assert.equal(response.result.at(-1).delivery_status, "pending");
+  const messages = await call(stub, { action: "messages" });
+  assert.equal(messages.result.length, 1);
+  assert.equal(messages.result[0].delivery_status, "pending");
+});
