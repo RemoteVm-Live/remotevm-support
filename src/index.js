@@ -25,7 +25,7 @@ const WORKER_HOSTS = new Set([
 ]);
 
 function isAllowedHostname(hostname) {
-  const host = String(hostname || "").toLowerCase().replace(/\\.$/, "");
+  const host = String(hostname || "").toLowerCase();
   return host === "remotevm.ir" ||
     host.endsWith(".remotevm.ir") ||
     WORKER_HOSTS.has(host) ||
