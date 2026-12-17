@@ -286,7 +286,7 @@ export class VisitorConversation extends VisitorConversationStorage {
 
   async recordOperatorMessage(updateId, message) {
     let result;
-    await this.ctx.storage.transaction(async () => {
+    await runStorageTransaction(this.ctx.storage, () => {
       if (!this.markTelegramUpdateProcessed(updateId)) {
         result = { duplicate: true };
         return;
