@@ -104,9 +104,10 @@ test("chat calls OpenRouter with bounded history and token cap, returning only s
       ]
     })), baseEnv);
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
-      reply: "پاسخ آزمایشی", products: [], usage: { total_tokens: 123 }
-    });
+    const payload = await response.json();
+    assert.equal(payload.reply, "پاسخ آزمایشی");
+    assert.deepEqual(payload.products.map(item => item.id), ["capture-edid", "capture-edid-audio"]);
+    assert.deepEqual(payload.usage, { total_tokens: 123 });
     assert.equal(captured.url, "https://openrouter.ai/api/v1/chat/completions");
     assert.equal(captured.options.headers.authorization, "Bearer test-key");
     assert.equal(captured.body.model, "test/model");
