@@ -168,3 +168,36 @@ test("Telegram webhook records only allowlisted operator messages for a mapped t
   assert.equal(state.messages.length, 1);
   assert.equal(state.messages[0].body, "پاسخ کارشناس");
 });
+
+
+test("returning from AI mode resumes the existing Telegram topic without a second handoff", async () => {
+  const { env, calls } = makeEnv();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    const method = String(url).split("/").at(-1);
+    calls.push({ method, body: JSON.parse(options.body) });
+    const result = method === "createForumTopic"
+      ? { message_thread_id: 88 }
+      : { message_id: 9100 };
+    return new Response(JSON.stringify({ ok: true, result }), { status: 200 });
+  };
+  try {
+    const session = await (await worker.fetch(request("/api/support/session", {}), env)).json();
+    const handoff = await worker.fetch(request("/api/support/handoff", {
+      ...session, summary: "", last_question: "نیاز به کارشناس دارم"
+    }), env);
+    const first = await handoff.json();
+    assert.equal(first.has_human_support, true);
+    await worker.fetch(request("/api/support/mode", {
+      ...first, mode: "ai"
+    }), env);
+    const resumed = await worker.fetch(request("/api/support/mode", {
+      ...first, mode: "human"
+    }), env);
+    assert.equal(resumed.status, 200);
+    assert.equal((await resumed.json()).mode, "human");
+    assert.equal(calls.length, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
