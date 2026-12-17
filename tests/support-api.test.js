@@ -66,10 +66,11 @@ function makeEnv() {
   };
 }
 
+let nextIp = 1;
 function request(path, body, headers = {}) {
   return new Request("https://support.remotevm.ir" + path, {
     method: "POST",
-    headers: { "content-type": "application/json", ...headers },
+    headers: { "content-type": "application/json", "cf-connecting-ip": `192.0.2.${nextIp++}`, ...headers },
     body: JSON.stringify(body)
   });
 }
