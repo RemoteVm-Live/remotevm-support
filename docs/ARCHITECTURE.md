@@ -110,7 +110,7 @@ Loader:
 
 ## 9. امنیت دامنه و کارت محصول — P6
 
-- Host allowlist: `support.remotevm.ir` و `remotevm-support.hutaraa.workers.dev`؛ Hostهای دیگر با 404 رد می‌شوند.
+- Host allowlist: `support.remotevm.ir` و `remotevm-support.hutaraa.workers.dev`؛ Hostهای دیگر با 404 رد می‌شوند. برای اینکه این کنترل روی Static Assets هم اجرا شود، `run_worker_first` روی `/*` تنظیم شده است.
 - Parent-origin allowlist: apex، `www`، تمام زیردامنه‌های HTTPS در `remotevm.ir` و Origin دقیق workers.dev. wildcard زیردامنه apex را شامل نمی‌شود؛ apex جداگانه مجاز است.
 - `POST /api/chat` نیازمند Origin دقیقاً هم‌مبدأ با Worker است؛ این کنترل CSRF/مرورگر است و احراز هویت در برابر کلاینتی که Header جعل می‌کند محسوب نمی‌شود.
 - CSP `frame-ancestors` برای HTML، به‌همراه `X-Content-Type-Options`، `Referrer-Policy` و `Permissions-Policy` اعمال می‌شود.
