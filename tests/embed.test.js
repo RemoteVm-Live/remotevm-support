@@ -58,5 +58,5 @@ test("P3 iframe layout has a small-screen full-viewport mode", () => {
 test("Worker static assets run through hostname enforcement", async () => {
   const config = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
   assert.match(config, /run_worker_first/);
-  assert.match(config, /"\\/\\*"/);
+  assert.ok(config.includes('"run_worker_first": ["/*"]'));
 });
