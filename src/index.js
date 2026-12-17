@@ -593,6 +593,7 @@ async function ensureTelegramTopic(env, session) {
 }
 
 async function handleSupportSession(request, env) {
+  if (!consumeRateLimit("support:" + (request.headers.get("cf-connecting-ip") || "unknown"))) return json({ error: "rate_limited" }, 429);
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
   const parsed = await readSupportPayload(request);
   if (parsed.error) return json({ error: parsed.error }, parsed.status);
@@ -611,6 +612,7 @@ async function handleSupportSession(request, env) {
 }
 
 async function handleSupportHandoff(request, env) {
+  if (!consumeRateLimit("support:" + (request.headers.get("cf-connecting-ip") || "unknown"))) return json({ error: "rate_limited" }, 429);
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
   const parsed = await readSupportPayload(request);
   if (parsed.error) return json({ error: parsed.error }, parsed.status);
@@ -648,6 +650,7 @@ async function handleSupportHandoff(request, env) {
 }
 
 async function handleSupportMode(request, env) {
+  if (!consumeRateLimit("support:" + (request.headers.get("cf-connecting-ip") || "unknown"))) return json({ error: "rate_limited" }, 429);
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
   const parsed = await readSupportPayload(request);
   if (parsed.error) return json({ error: parsed.error }, parsed.status);
@@ -669,6 +672,7 @@ async function handleSupportMode(request, env) {
 }
 
 async function handleSupportTicket(request, env) {
+  if (!consumeRateLimit("support:" + (request.headers.get("cf-connecting-ip") || "unknown"))) return json({ error: "rate_limited" }, 429);
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
   const parsed = await readSupportPayload(request);
   if (parsed.error) return json({ error: parsed.error }, parsed.status);
