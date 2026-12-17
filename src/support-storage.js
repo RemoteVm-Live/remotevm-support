@@ -195,7 +195,7 @@ export class VisitorConversation {
       `INSERT INTO messages
        (message_id, client_message_id, source, sender_telegram_id, sender_display_name, body, created_at, telegram_message_id, delivery_status)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(message_id) DO NOTHING`,
+       ON CONFLICT DO NOTHING`,
       messageId, clientMessageId, message.source, senderTelegramId, senderDisplayName,
       body, createdAt, message.telegramMessageId ?? null, message.deliveryStatus || "stored"
     );
@@ -236,15 +236,11 @@ export class VisitorConversation {
     if (!Number.isSafeInteger(updateId) || updateId < 0) {
       throw new TypeError("invalid_update_id");
     }
-    const before = rows(this.ctx.storage.sql.exec(
-      `SELECT update_id FROM processed_updates WHERE update_id = ?`, updateId
-    )).length > 0;
-    if (before) return false;
-    this.ctx.storage.sql.exec(
-      `INSERT INTO processed_updates (update_id, processed_at) VALUES (?, ?)`,
+    const result = this.ctx.storage.sql.exec(
+      `INSERT OR IGNORE INTO processed_updates (update_id, processed_at) VALUES (?, ?)`,
       updateId, nowSeconds()
     );
-    return true;
+    return result?.rowsWritten === 1;
   }
 
   getProfile() {
