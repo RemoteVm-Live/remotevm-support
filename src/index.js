@@ -33,8 +33,11 @@ function isAllowedHostname(hostname) {
     host === "127.0.0.1";
 }
 
-function isAllowedOrigin(origin) {
+function isAllowedOrigin(origin, requestHostname) {
   if (!origin) return true;
+  if (origin === "null") {
+    return requestHostname === "localhost" || requestHostname === "127.0.0.1";
+  }
   try {
     const parsed = new URL(origin);
     const local = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
@@ -403,7 +406,7 @@ export default {
       return json({ error: "not_found" }, 404);
     }
     const origin = request.headers.get("origin");
-    if (!isAllowedOrigin(origin)) {
+    if (!isAllowedOrigin(origin, url.hostname)) {
       return json({ error: "origin_not_allowed" }, 403);
     }
 

@@ -353,3 +353,15 @@ test("chat returns structured cards for relevant verified product questions", as
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("opaque sandbox origins are accepted only for local development hosts", async () => {
+  const local = await worker.fetch(new Request("http://127.0.0.1:8787/api/health", {
+    headers: { origin: "null" }
+  }), { ASSETS: assets });
+  assert.equal(local.status, 200);
+  const production = await worker.fetch(new Request("https://support.remotevm.ir/api/health", {
+    headers: { origin: "null" }
+  }), { ASSETS: assets });
+  assert.equal(production.status, 403);
+});
