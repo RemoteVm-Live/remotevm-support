@@ -15,6 +15,9 @@ test("P3 loader creates the iframe only after launcher interaction", () => {
 
 test("P3 loader restricts parent origins and validates message source", () => {
   assert.match(loader, /https:\/\/remotevm\.ir/);
+  assert.match(loader, /https:\/\/www\.remotevm\.ir/);
+  assert.match(loader, /remotevm-support\.hutaraa\.workers\.dev/);
+  assert.match(loader, /endsWith\("\.remotevm\.ir"\)/);
   assert.match(loader, /event\.origin === supportOrigin/);
   assert.match(loader, /isLocalSupportHost && event\.origin === "null"/);
   assert.match(loader, /event\.source !== frame\.contentWindow/);
@@ -45,8 +48,15 @@ test("P3 demo page loads the local loader and is excluded from indexing", () => 
 
 test("P3 iframe layout has a small-screen full-viewport mode", () => {
   assert.match(loader, /max-width: 600px/);
+  assert.match(loader, /right: 24px; bottom: 24px/);
+  assert.match(loader, /right: 16px; bottom: 16px/);
   assert.match(loader, /width: 100%; height: 100dvh/);
   assert.match(css, /@media\(max-width:600px\)/);
   assert.match(app, /is-embedded/);
   assert.match(css, /html\.is-embedded \.chat-panel/);
+});
+test("Worker static assets run through hostname enforcement", async () => {
+  const config = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+  assert.match(config, /run_worker_first/);
+  assert.match(config, /"\\/\\*"/);
 });
