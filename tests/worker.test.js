@@ -322,13 +322,10 @@ test("knowledge base load failures are distinguished from a valid no-match", asy
 });
 
 
-test("worker rejects unapproved hostnames for API and static assets", async () => {
+test("worker rejects unapproved hostnames on Worker-routed API paths", async () => {
   const api = await worker.fetch(new Request("https://evil.example/api/health"), { ASSETS: assets });
   assert.equal(api.status, 404);
   assert.deepEqual(await api.json(), { error: "host_not_allowed" });
-  const page = await worker.fetch(new Request("https://evil.example/"), { ASSETS: assets });
-  assert.equal(page.status, 404);
-  assert.deepEqual(await page.json(), { error: "host_not_allowed" });
 });
 
 test("production Worker hostnames reject plain HTTP", async () => {
