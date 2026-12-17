@@ -81,7 +81,7 @@
   function updateComposer() {
     const length = input.value.length;
     characterCount.textContent = faNumber.format(length) + " / " + faNumber.format(1000);
-    sendButton.disabled = input.value.trim().length === 0 || !navigator.onLine || Boolean(pendingController);
+    sendButton.disabled = input.value.trim().length === 0 || !navigator.onLine || Boolean(pendingController) || (currentMode === "human" && (!supportSocket || supportSocket.readyState !== WebSocket.OPEN));
     input.style.height = "auto";
     input.style.height = Math.min(input.scrollHeight, 112) + "px";
   }
