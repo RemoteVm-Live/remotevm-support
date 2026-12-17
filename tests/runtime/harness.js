@@ -1,12 +1,13 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
 
 export async function createHarness(persistPath) {
   const directory = persistPath || await mkdtemp(join(tmpdir(), "remotevm-support-do-"));
   const miniflare = new Miniflare({
-    scriptPath: new URL("./do-test-entry.js", import.meta.url).pathname,
+    scriptPath: fileURLToPath(new URL("./do-test-entry.js", import.meta.url)),
     modules: true,
     compatibilityDate: "2026-12-16",
     durableObjects: {

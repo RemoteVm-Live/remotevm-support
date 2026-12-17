@@ -204,12 +204,12 @@ export class VisitorConversation {
   setMode(mode, visitorId) {
     if (mode !== "ai" && mode !== "human") throw new TypeError("invalid_mode");
     if (visitorId != null) this.assertOwner(visitorId);
-    const result = this.ctx.storage.sql.exec(
+    if (!this.getConversation()) throw new SupportStorageError("not_found");
+    this.ctx.storage.sql.exec(
       `UPDATE conversation_state SET mode = ?, updated_at = ?
        WHERE id = (SELECT id FROM conversation_state LIMIT 1)`,
       mode, nowSeconds()
     );
-    if (result?.rowsWritten === 0) throw new SupportStorageError("not_found");
     return this.getConversation();
   }
 
@@ -217,13 +217,13 @@ export class VisitorConversation {
     if (visitorId != null) this.assertOwner(visitorId);
     const chat = requiredText(String(chatId), 64, "telegram_chat_id");
     assertPositiveSafeInteger(threadId, "message_thread_id");
-    const result = this.ctx.storage.sql.exec(
+    if (!this.getConversation()) throw new SupportStorageError("not_found");
+    this.ctx.storage.sql.exec(
       `UPDATE conversation_state
        SET telegram_chat_id = ?, message_thread_id = ?, updated_at = ?
        WHERE id = (SELECT id FROM conversation_state LIMIT 1)`,
       chat, threadId, nowSeconds()
     );
-    if (result?.rowsWritten === 0) throw new SupportStorageError("not_found");
     return this.getConversation();
   }
 
@@ -256,6 +256,7 @@ export class VisitorConversation {
     const deliveryStatus = message.deliveryStatus == null ? "stored" : message.deliveryStatus;
     if (!DELIVERY_STATUSES.has(deliveryStatus)) throw new TypeError("invalid_delivery_status");
 
+    if (!this.getConversation()) throw new SupportStorageError("not_found");
     this.ctx.storage.sql.exec(
       `INSERT INTO messages
        (message_id, client_message_id, source, sender_telegram_id, sender_display_name, body, created_at, telegram_message_id, delivery_status)
@@ -350,7 +351,10 @@ export class SupportDirectory {
         chat, threadId, visitor, nowSeconds()
       );
     } catch (error) {
-      throw new SupportStorageError("topic_mapping_conflict", error?.message || "topic_mapping_conflict");
+      if (/constraint failed|unique constraint/i.test(String(error?.message || error))) {
+        throw new SupportStorageError("topic_mapping_conflict");
+      }
+      throw error;
     }
     return visitor;
   }
