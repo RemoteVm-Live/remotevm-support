@@ -60,7 +60,7 @@ test("VisitorConversation validates untrusted inputs before SQL", () => {
   }), /invalid_message/);
   assert.throws(() => storage.markTelegramUpdateProcessed(-1), /invalid_update_id/);
   assert.throws(() => storage.setTelegramTopic("-100123", 0), /invalid_message_thread_id/);
-  assert.equal(statements.length, 5);
+  assert.equal(statements.length, 6);
 });
 
 test("SQL statements use bound parameters for visitor-controlled values", () => {
