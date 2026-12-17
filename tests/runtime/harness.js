@@ -25,12 +25,12 @@ export async function createHarness(persistPath) {
       await miniflare.dispose();
       if (remove) await rm(directory, { recursive: true, force: true });
     },
-    visitor(name) {
-      const namespace = miniflare.getDurableObjectNamespace("VISITOR_CONVERSATION");
+    async visitor(name) {
+      const namespace = await miniflare.getDurableObjectNamespace("VISITOR_CONVERSATION");
       return namespace.get(namespace.idFromName(name));
     },
-    directoryStub(name = "support-directory") {
-      const namespace = miniflare.getDurableObjectNamespace("SUPPORT_DIRECTORY");
+    async directoryStub(name = "support-directory") {
+      const namespace = await miniflare.getDurableObjectNamespace("SUPPORT_DIRECTORY");
       return namespace.get(namespace.idFromName(name));
     }
   };
