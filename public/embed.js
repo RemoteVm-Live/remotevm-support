@@ -52,12 +52,16 @@
       outline: 3px solid #71e3e0; outline-offset: 4px;
     }
     #remotevm-support-launcher svg { width: 21px; height: 21px; flex: 0 0 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    }
     #remotevm-support-frame {
       position: fixed; z-index: 2147483001; right: 24px; bottom: 96px;
       width: min(420px, calc(100vw - 32px)); height: min(680px, calc(100dvh - 120px));
       border: 1px solid rgba(120,160,190,.3); border-radius: 20px; background: #0b1220;
       box-shadow: 0 18px 60px rgba(0,0,0,.34);
+      animation: remotevm-support-enter .18s ease-out;
+    }
+    @keyframes remotevm-support-enter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
     @media (max-width: 600px) {
       #remotevm-support-launcher { right: 16px; bottom: 16px; }
@@ -65,6 +69,9 @@
         inset: 0; width: 100%; height: 100dvh; max-height: 100dvh;
         border: 0; border-radius: 0;
       }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #remotevm-support-launcher, #remotevm-support-frame { transition: none; animation: none; }
     }
   `;
   document.head.append(style);

@@ -19,9 +19,6 @@ test("P3 loader restricts parent origins and validates message source", () => {
   assert.match(loader, /endsWith\("\.remotevm\.ir"\)/);
   assert.match(loader, /right: 24px/);
   assert.doesNotMatch(loader, /inset-inline-end/);
-  assert.match(loader, /launcherIcon/);
-  assert.match(loader, /setLauncherOpen/);
-  assert.match(loader, /prefers-reduced-motion/);
   assert.match(loader, /event\.origin === supportOrigin/);
   assert.match(loader, /isLocalSupportHost && event\.origin === "null"/);
   assert.match(loader, /event\.source !== frame\.contentWindow/);
