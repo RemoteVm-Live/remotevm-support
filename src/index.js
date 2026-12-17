@@ -19,6 +19,7 @@ const RATE_LIMIT_REQUESTS = 5;
 const RATE_LIMIT_WINDOW_MS = 60000;
 const MAX_KNOWLEDGE_CHARS = 7000;
 const MAX_KNOWLEDGE_SECTIONS = 3;
+const MAX_HISTORY_RANKING_SCORE = 4;
 
 const WORKER_HOSTS = new Set([
   "remotevm-support.hutaraa.workers.dev"
@@ -119,6 +120,9 @@ function normalizeKnowledgeText(value) {
 const KNOWLEDGE_STOP_WORDS = new Set([
   "با", "چی", "چه", "دارید", "داره", "برای", "است", "هست", "می", "شود",
   "من", "شما", "این", "اون", "آن", "یک", "رو", "را", "از", "به", "در",
+  "هم", "کار", "کند", "کنم", "کنید", "کنه", "میکند", "میشه", "میشود",
+  "آیا", "چیست", "چطور", "چگونه", "چقدر", "چقدره", "کدام", "چرا", "کجا",
+  "دارد", "دارند", "باشد", "باشه", "هستند", "کرد",
   "the", "what", "which", "with", "for", "do", "you", "have", "is", "are"
 ]);
 
@@ -146,12 +150,81 @@ function knowledgeQueryTerms(query) {
   return [...terms].filter(term => term.length > 1);
 }
 
-function getKnowledgeQuery(query, history) {
+function getKnowledgeQueryTerms(query, history) {
+  const currentTerms = knowledgeQueryTerms(query);
+  const currentSet = new Set(currentTerms);
+  const historyTerms = new Set();
   const priorUserMessages = Array.isArray(history)
     ? history.filter(item => item && item.role === "user" && typeof item.content === "string")
-      .slice(-3).map(item => item.content.slice(0, MAX_MESSAGE_CHARS))
-    : [];
-  return [...priorUserMessages, query].join(" ");
+      .slice(-3) : [];
+  for (const item of priorUserMessages) {
+    for (const term of knowledgeQueryTerms(item.content.slice(0, MAX_MESSAGE_CHARS))) {
+      if (!currentSet.has(term)) historyTerms.add(term);
+    }
+  }
+  return { currentTerms, historyTerms: [...historyTerms] };
+}
+
+function extractKnowledgeSections(markdown) {
+  const units = [];
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  let parentHeading = "";
+  let parentLines = null;
+  let subsection = null;
+
+  const flushSubsection = () => {
+    if (!subsection) return;
+    const body = subsection.lines.slice(1).join("\n").trim();
+    if (body) {
+      const subsectionLines = subsection.lines.join("\n").trim();
+      units.push({
+        heading: parentHeading.replace(/^##\s+/, "") + " " + subsection.lines[0].replace(/^###\s+/, ""),
+        content: parentHeading + "\n\n" + subsectionLines
+      });
+    }
+    subsection = null;
+  };
+
+  const flushParentPreamble = () => {
+    if (!parentLines) return;
+    const preamble = parentLines.slice(1).join("\n").trim();
+    if (preamble) {
+      units.push({
+        heading: parentLines[0].replace(/^##\s+/, ""),
+        content: parentLines.join("\n").trim()
+      });
+    }
+    parentLines = null;
+  };
+
+  for (const line of lines) {
+    if (/^##\s+/.test(line) && !/^###\s+/.test(line)) {
+      flushSubsection();
+      flushParentPreamble();
+      parentHeading = line.trim();
+      parentLines = [line];
+    } else if (/^###\s+/.test(line)) {
+      if (!parentHeading) continue;
+      flushSubsection();
+      flushParentPreamble();
+      subsection = { lines: [line] };
+    } else if (subsection) {
+      subsection.lines.push(line);
+    } else if (parentLines) {
+      parentLines.push(line);
+    }
+  }
+  flushSubsection();
+  flushParentPreamble();
+  return units;
+}
+
+function countTermMatches(terms, termSet) {
+  let count = 0;
+  for (const term of terms) {
+    if (termSet.has(term)) count++;
+  }
+  return count;
 }
 
 async function retrieveKnowledge(env, request, query, history = []) {
@@ -178,25 +251,39 @@ async function retrieveKnowledge(env, request, query, history = []) {
   }
   if (!markdown.trim()) return { status: "unavailable", excerpts: "" };
 
-  const sections = markdown.split(/^##\s+/m).slice(1).map(section =>
-    "## " + section.trim()
-  ).filter(section => section.length > 3);
-  const contextualQuery = getKnowledgeQuery(query, history);
-  const terms = knowledgeQueryTerms(contextualQuery);
-  if (!terms.length) return { status: "no_match", excerpts: "" };
+  const sections = extractKnowledgeSections(markdown);
+  const { currentTerms, historyTerms } = getKnowledgeQueryTerms(query, history);
+  if (!currentTerms.length) return { status: "no_match", excerpts: "" };
 
-  const normalizedQuery = normalizeKnowledgeText(contextualQuery);
-  const ranked = sections.map((content, index) => {
-    const heading = normalizeKnowledgeText(content.split("\n", 1)[0].replace(/^##\s*/, ""));
-    const body = normalizeKnowledgeText(content);
-    const headingTerms = new Set(heading.split(" "));
-    const bodyTerms = new Set(body.split(" "));
-    const headingScore = terms.reduce((total, term) => total + (headingTerms.has(term) ? 4 : 0), 0);
-    const bodyScore = terms.reduce((total, term) => total + (bodyTerms.has(term) ? 1 : 0), 0);
+  const normalizedQuery = normalizeKnowledgeText(query);
+  const ranked = sections.map((section, index) => {
+    const heading = normalizeKnowledgeText(section.heading);
+    const body = normalizeKnowledgeText(
+      section.content.split("\n").filter(line => !/^#{2,3}\s+/.test(line)).join("\n")
+    );
+    const headingTerms = new Set(heading.split(" ").filter(Boolean));
+    const bodyTerms = new Set(body.split(" ").filter(Boolean));
+    const currentHeadingHits = countTermMatches(currentTerms, headingTerms);
+    const currentBodyHits = countTermMatches(currentTerms, bodyTerms);
+    const historyHeadingHits = countTermMatches(historyTerms, headingTerms);
+    const historyBodyHits = countTermMatches(historyTerms, bodyTerms);
     const phraseScore = normalizedQuery.length > 5 && heading.includes(normalizedQuery) ? 5 : 0;
-    return { content: content.trim(), score: headingScore + bodyScore + phraseScore, headingScore, bodyScore, index };
-  }).filter(section => section.score >= 3 && (section.headingScore > 0 || section.bodyScore >= 3))
-    .sort((a, b) => b.score - a.score || b.headingScore - a.headingScore || a.index - b.index)
+    const qualifies = currentHeadingHits > 0 || currentBodyHits >= 3;
+    // History is supporting context only; keep it below the minimum current-evidence score.
+    const historyScore = Math.min(
+      historyHeadingHits * 2 + historyBodyHits,
+      MAX_HISTORY_RANKING_SCORE
+    );
+    const score = currentHeadingHits * 8 + currentBodyHits * 2 + historyScore + phraseScore;
+    return {
+      content: section.content,
+      score,
+      currentHeadingHits,
+      qualifies,
+      index
+    };
+  }).filter(section => section.qualifies)
+    .sort((a, b) => b.score - a.score || b.currentHeadingHits - a.currentHeadingHits || a.index - b.index)
     .slice(0, MAX_KNOWLEDGE_SECTIONS);
 
   let total = 0;

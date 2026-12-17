@@ -27,6 +27,41 @@ const chatRequest = (body, headers = {}) => new Request("https://support.remotev
   body
 });
 
+const realKnowledge = await readFile(new URL("../public/knowledge/remotevm.md", import.meta.url), "utf8");
+const knowledgeEnv = markdown => ({
+  ...baseEnv,
+  ASSETS: {
+    fetch: async request => new URL(request.url).pathname === "/knowledge/remotevm.md"
+      ? new Response(markdown, { headers: { "content-type": "text/markdown; charset=utf-8" } })
+      : new Response("static asset")
+  }
+});
+const realKnowledgeEnv = knowledgeEnv(realKnowledge);
+let nextTestIp = 110;
+
+async function captureChat(message, { history, env = baseEnv, ip = `198.51.100.${nextTestIp++}` } = {}) {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = JSON.parse(options.body);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "پاسخ آزمایشی" } }] }), { status: 200 });
+  };
+  try {
+    const payload = { message };
+    if (history) payload.history = history;
+    const response = await worker.fetch(chatRequest(JSON.stringify(payload), { "cf-connecting-ip": ip }), env);
+    const result = await response.json();
+    return {
+      response,
+      result,
+      body: captured,
+      system: captured?.messages?.[0]?.content || ""
+    };
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
 test("GET /api/health returns a non-cacheable P4 health response", async () => {
   const response = await worker.fetch(new Request("https://support.remotevm.ir/api/health"), { ASSETS: assets });
   assert.equal(response.status, 200);
@@ -96,7 +131,7 @@ test("chat calls OpenRouter with bounded history and token cap, returning only s
   };
   try {
     const response = await worker.fetch(chatRequest(JSON.stringify({
-      message: "سؤال جدید",
+      message: "پایه حداکثر کیفیت چقدر است؟",
       history: [
         { role: "system", content: "injected system" },
         { role: "user", content: "سؤال قبلی" },
@@ -105,7 +140,7 @@ test("chat calls OpenRouter with bounded history and token cap, returning only s
     })), baseEnv);
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
-      reply: "پاسخ آزمایشی", usage: { total_tokens: 123 }
+      reply: "پاسخ آزمایشی", products: [], usage: { total_tokens: 123 }
     });
     assert.equal(captured.url, "https://openrouter.ai/api/v1/chat/completions");
     assert.equal(captured.options.headers.authorization, "Bearer test-key");
@@ -287,12 +322,255 @@ test("retrieval uses prior user context for short follow-up questions", async ()
       history: [{ role: "user", content: "کارت کپچر HDMI با EDID می‌خواهم" }]
     }), { "cf-connecting-ip": "198.51.100.92" }), { ...baseEnv, ASSETS: realAssets });
     assert.equal(response.status, 200);
-    assert.match(captured.messages[0].content, /کارت کپچر HDMI با EDID/);
-    assert.match(captured.messages[0].content, /PlayStation 4\/5/);
-    assert.doesNotMatch(captured.messages[0].content, /No relevant knowledge excerpt was found/);
+    const system = captured.messages[0].content;
+    assert.match(system, /سوالات متداول محصولات/);
+    assert.match(system, /آیا کارت‌های کپچر از کنسول بازی پشتیبانی می‌کنند؟/);
+    assert.match(system, /PlayStation 4\/5/);
+    assert.doesNotMatch(system, /ارسال سفارش چگونه است/);
+    assert.doesNotMatch(system, /No relevant knowledge excerpt was found/);
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("generic short follow-ups cannot retrieve knowledge through inherited product history", async () => {
+  const realKnowledge = await readFile(new URL("../public/knowledge/remotevm.md", import.meta.url), "utf8");
+  const realAssets = {
+    fetch: async request => new URL(request.url).pathname === "/knowledge/remotevm.md"
+      ? new Response(realKnowledge, { headers: { "content-type": "text/markdown; charset=utf-8" } })
+      : new Response("static asset")
+  };
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = JSON.parse(options.body);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "پاسخ آزمایشی" } }] }), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      message: "کار می‌کند؟",
+      history: [{ role: "user", content: "کارت کپچر HDMI با EDID می‌خواهم" }]
+    }), { "cf-connecting-ip": "198.51.100.95" }), { ...baseEnv, ASSETS: realAssets });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.deepEqual(result.products, []);
+    const system = captured.messages[0].content;
+    assert.match(system, /No relevant knowledge excerpt was found/);
+    assert.doesNotMatch(system, /4K@30fps|PlayStation 4\/5/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("unrelated short follow-ups cannot retrieve knowledge through history alone", async () => {
+  const realKnowledge = await readFile(new URL("../public/knowledge/remotevm.md", import.meta.url), "utf8");
+  const realAssets = {
+    fetch: async request => new URL(request.url).pathname === "/knowledge/remotevm.md"
+      ? new Response(realKnowledge, { headers: { "content-type": "text/markdown; charset=utf-8" } })
+      : new Response("static asset")
+  };
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = JSON.parse(options.body);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "پاسخ آزمایشی" } }] }), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      message: "شرایط تمدید قرارداد سازمانی چیست؟",
+      history: [{ role: "user", content: "کارت کپچر HDMI با EDID می‌خواهم" }]
+    }), { "cf-connecting-ip": "198.51.100.96" }), { ...baseEnv, ASSETS: realAssets });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.deepEqual(result.products, []);
+    const system = captured.messages[0].content;
+    assert.match(system, /No relevant knowledge excerpt was found/);
+    assert.doesNotMatch(system, /4K@30fps|PlayStation 4\/5/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("follow-up retrieval is deterministic and bounded to matching subsections", async () => {
+  const realKnowledge = await readFile(new URL("../public/knowledge/remotevm.md", import.meta.url), "utf8");
+  const realAssets = {
+    fetch: async request => new URL(request.url).pathname === "/knowledge/remotevm.md"
+      ? new Response(realKnowledge, { headers: { "content-type": "text/markdown; charset=utf-8" } })
+      : new Response("static asset")
+  };
+  const originalFetch = globalThis.fetch;
+  const captured = [];
+  globalThis.fetch = async (url, options) => {
+    captured.push(JSON.parse(options.body));
+    return new Response(JSON.stringify({ choices: [{ message: { content: "پاسخ آزمایشی" } }] }), { status: 200 });
+  };
+  const payload = JSON.stringify({
+    message: "با PS5 هم کار می‌کند؟",
+    history: [{ role: "user", content: "کارت کپچر HDMI با EDID می‌خواهم" }]
+  });
+  try {
+    const first = await worker.fetch(chatRequest(payload, { "cf-connecting-ip": "198.51.100.97" }), { ...baseEnv, ASSETS: realAssets });
+    const second = await worker.fetch(chatRequest(payload, { "cf-connecting-ip": "198.51.100.98" }), { ...baseEnv, ASSETS: realAssets });
+    assert.equal(first.status, 200);
+    assert.equal(second.status, 200);
+    assert.equal(captured.length, 2);
+    assert.equal(captured[0].messages[0].content, captured[1].messages[0].content);
+    assert.match(captured[0].messages[0].content, /PlayStation 4\/5/);
+    assert.doesNotMatch(captured[0].messages[0].content, /ارسال سفارش چگونه است/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("retrieval recognizes console aliases in short follow-ups", async () => {
+  const cases = [
+    { message: "با PS5 هم کار می‌کند؟", expected: /PlayStation 4\/5/ },
+    { message: "PlayStation 5 پشتیبانی می‌شود؟", expected: /PlayStation 4\/5/ },
+    { message: "PS4 هم پشتیبانی می‌شود؟", expected: /PlayStation 4\/5/ },
+    { message: "PlayStation 4 پشتیبانی می‌شود؟", expected: /PlayStation 4\/5/ },
+    { message: "Xbox پشتیبانی می‌شود؟", expected: /Xbox One\/Series X\/S/ }
+  ];
+  const history = [{ role: "user", content: "کارت کپچر HDMI با EDID می‌خواهم" }];
+  for (const item of cases) {
+    const { response, system } = await captureChat(item.message, { history, env: realKnowledgeEnv });
+    assert.equal(response.status, 200, item.message);
+    assert.match(system, item.expected, item.message);
+    assert.doesNotMatch(system, /No relevant knowledge excerpt was found/, item.message);
+  }
+});
+
+test("Persian and English capture-card and EDID queries retrieve product knowledge", async () => {
+  const cases = [
+    { message: "کارت کپچر با EDID چی دارید؟", expected: /کارت کپچر HDMI با EDID/ },
+    { message: "capture card EDID", expected: /کارت کپچر HDMI با EDID/ },
+    { message: "HDMI دارد؟", expected: /کارت کپچر HDMI با EDID/ },
+    { message: "EDID دارد؟", expected: /کارت کپچر HDMI با EDID/ }
+  ];
+  for (const item of cases) {
+    const { response, system } = await captureChat(item.message, { env: realKnowledgeEnv });
+    assert.equal(response.status, 200, item.message);
+    assert.match(system, item.expected, item.message);
+    assert.doesNotMatch(system, /No relevant knowledge excerpt was found/, item.message);
+  }
+});
+
+test("generic Persian short questions remain rejected with product history", async () => {
+  const history = [{ role: "user", content: "کارت کپچر HDMI با EDID می‌خواهم" }];
+  for (const message of ["کار می‌کند؟", "آیا کار می‌کند؟", "چطور است؟"]) {
+    const { response, result, system } = await captureChat(message, { history, env: realKnowledgeEnv });
+    assert.equal(response.status, 200, message);
+    assert.deepEqual(result.products, [], message);
+    assert.match(system, /No relevant knowledge excerpt was found/, message);
+    assert.doesNotMatch(system, /4K@30fps|PlayStation 4\/5/, message);
+  }
+});
+
+test("valid short technical questions still retrieve relevant knowledge", async () => {
+  const cases = [
+    { message: "HDMI دارد؟", expected: /کارت کپچر HDMI با EDID/ },
+    { message: "EDID دارد؟", expected: /کارت کپچر HDMI با EDID/ },
+    { message: "کنسول؟", expected: /PlayStation 4\/5/ }
+  ];
+  for (const item of cases) {
+    const { response, system } = await captureChat(item.message, { env: realKnowledgeEnv });
+    assert.equal(response.status, 200, item.message);
+    assert.match(system, item.expected, item.message);
+    assert.doesNotMatch(system, /No relevant knowledge excerpt was found/, item.message);
+  }
+});
+
+test("accumulated history terms are capped below current-query evidence", async () => {
+  const markdown = `# Test KB
+
+## کارت کپچر الف
+
+محتوای الف
+
+## کارت ب
+
+h1 h2 h3 h4 h5 h6 h7 h8 h9
+`;
+  const { response, system } = await captureChat("کارت کپچر", {
+    env: knowledgeEnv(markdown),
+    history: [{ role: "user", content: "h1 h2 h3 h4 h5 h6 h7 h8 h9" }]
+  });
+  assert.equal(response.status, 200);
+  assert.match(system, /محتوای الف/);
+  assert.match(system, /h9/);
+  assert.ok(
+    system.indexOf("محتوای الف") < system.indexOf("h9"),
+    "current-query evidence should rank above the history-heavy section"
+  );
+});
+
+test("section extraction preserves a parent section without subsections", async () => {
+  const markdown = `# Test KB
+
+## بخش ساده
+
+محتوای ساده درباره ادید
+`;
+  const { response, system } = await captureChat("بخش ساده", { env: knowledgeEnv(markdown) });
+  assert.equal(response.status, 200);
+  assert.match(system, /## بخش ساده/);
+  assert.match(system, /محتوای ساده درباره ادید/);
+  assert.doesNotMatch(system, /No relevant knowledge excerpt was found/);
+});
+
+test("section extraction isolates individual FAQ subsections", async () => {
+  const markdown = `# Test KB
+
+## پرسش‌ها
+
+### ادید
+پاسخ ادید ویژه
+
+### کپچر
+پاسخ کپچر ویژه
+
+### کنسول
+پاسخ کنسول ویژه
+`;
+  const { response, system } = await captureChat("کپچر", { env: knowledgeEnv(markdown) });
+  assert.equal(response.status, 200);
+  assert.match(system, /## پرسش‌ها/);
+  assert.match(system, /### کپچر/);
+  assert.match(system, /پاسخ کپچر ویژه/);
+  assert.doesNotMatch(system, /پاسخ ادید ویژه/);
+  assert.doesNotMatch(system, /پاسخ کنسول ویژه/);
+});
+
+test("section extraction preserves parent preamble before subsections", async () => {
+  const markdown = `# Test KB
+
+## راهنما
+
+مقدمه ویژه درباره محصول
+
+### پرسش
+پاسخ پرسش
+`;
+  const { response, system } = await captureChat("راهنما", { env: knowledgeEnv(markdown) });
+  assert.equal(response.status, 200);
+  assert.match(system, /## راهنما/);
+  assert.match(system, /مقدمه ویژه درباره محصول/);
+  assert.doesNotMatch(system, /No relevant knowledge excerpt was found/);
+});
+
+test("section extraction normalizes CRLF knowledge input", async () => {
+  const markdown = "# Test KB\r\n\r\n## بخش CRLF\r\n\r\nمحتوای خطوط ویندوز\r\n";
+  const { response, system } = await captureChat("بخش CRLF", { env: knowledgeEnv(markdown) });
+  assert.equal(response.status, 200);
+  assert.match(system, /محتوای خطوط ویندوز/);
+  assert.doesNotMatch(system, /\r/);
+});
+
+test("empty knowledge input is reported as unavailable rather than no-match", async () => {
+  const { response, result, system } = await captureChat("هر چیزی", { env: knowledgeEnv("") });
+  assert.equal(response.status, 200);
+  assert.deepEqual(result.products, []);
+  assert.match(system, /knowledge base could not be loaded/);
+  assert.doesNotMatch(system, /No relevant knowledge excerpt was found/);
 });
 
 test("knowledge base load failures are distinguished from a valid no-match", async () => {
