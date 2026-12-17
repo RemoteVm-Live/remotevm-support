@@ -42,6 +42,15 @@
   let parentOrigin = null;
   const conversationHistory = [];
   let pendingController = null;
+  let supportSession = null;
+  let currentMode = "ai";
+  let supportSocket = null;
+  let reconnectAttempt = 0;
+  let reconnectTimer = null;
+  let lastSupportSequence = Number(localStorage.getItem("remotevm-support-sequence") || 0);
+  const renderedMessageIds = new Set();
+  const aiModeButton = document.getElementById("mode-ai");
+  const humanModeButton = document.getElementById("mode-human");
 
   if (embedMode && requestedParentOrigin) {
     try {
@@ -77,7 +86,9 @@
     input.style.height = Math.min(input.scrollHeight, 112) + "px";
   }
 
-  function addMessage(kind, text, label, products = []) {
+  function addMessage(kind, text, label, products = [], identity = null) {
+    if (identity && (renderedMessageIds.has(identity) || (Number.isSafeInteger(identity) && identity <= lastSupportSequence))) return;
+    if (identity) renderedMessageIds.add(identity);
     const article = document.createElement("article");
     article.className = "message message-" + kind;
     const meta = document.createElement("span");
@@ -196,7 +207,185 @@
     }
   }
 
-  composer.addEventListener("submit", event => {
+
+  async function supportApi(path, payload) {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "support_request_failed");
+    return result;
+  }
+
+  function saveSupportSession(session) {
+    supportSession = { visitor_id: session.visitor_id, session_token: session.session_token };
+    localStorage.setItem("remotevm-support-session", JSON.stringify(supportSession));
+  }
+
+  function updateModeUi() {
+    aiModeButton.classList.toggle("is-active", currentMode === "ai");
+    humanModeButton.classList.toggle("is-active", currentMode === "human");
+    aiModeButton.setAttribute("aria-pressed", String(currentMode === "ai"));
+    humanModeButton.setAttribute("aria-pressed", String(currentMode === "human"));
+    document.getElementById("mode-caption").textContent =
+      currentMode === "human" ? "پشتیبانی انسانی" : "پشتیبانی هوشمند";
+    input.placeholder = currentMode === "human"
+      ? "پیام خود را برای کارشناس بنویسید..."
+      : "پیام خود را بنویسید...";
+    updateComposer();
+  }
+
+  function renderSupportMessages(messages) {
+    if (!Array.isArray(messages)) return;
+    messages.forEach(message => {
+      if (!message || typeof message.body !== "string") return;
+      const sequence = Number(message.sequence);
+      const kind = message.source === "operator" ? "operator" :
+        message.source === "system" ? "system" : "user";
+      const label = kind === "operator"
+        ? (message.sender_display_name || "کارشناس RemoteVM")
+        : kind === "system" ? "اطلاع‌رسانی" : "شما";
+      addMessage(kind, message.body, label, [], Number.isSafeInteger(sequence) ? sequence : null);
+    });
+  }
+
+  async function ensureSupportSession() {
+    try {
+      let stored = null;
+      try { stored = JSON.parse(localStorage.getItem("remotevm-support-session") || "null"); } catch {}
+      const session = await supportApi("/api/support/session", stored || {});
+      saveSupportSession(session);
+      currentMode = session.mode === "human" ? "human" : "ai";
+      updateModeUi();
+      if (currentMode === "human") {
+        welcome.hidden = true;
+        renderSupportMessages(session.messages);
+        connectHumanSocket();
+      }
+    } catch {
+      setState("error", "راه‌اندازی نشست پشتیبانی انجام نشد.");
+    }
+  }
+
+  async function connectHumanSocket() {
+    if (currentMode !== "human" || !supportSession || supportSocket?.readyState === WebSocket.OPEN) return;
+    try {
+      const ticket = await supportApi("/api/support/ws-ticket", supportSession);
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const url = new URL("/api/support/socket", window.location.href);
+      url.protocol = protocol;
+      url.searchParams.set("visitor_id", supportSession.visitor_id);
+      url.searchParams.set("ticket", ticket.ticket);
+      url.searchParams.set("after_sequence", String(lastSupportSequence));
+      const socket = new WebSocket(url);
+      supportSocket = socket;
+      setState("loading", "در حال اتصال به کارشناس...");
+      socket.addEventListener("open", () => {
+        reconnectAttempt = 0;
+        setState("idle", "اتصال به پشتیبانی انسانی برقرار شد.");
+        updateComposer();
+      });
+      socket.addEventListener("message", event => {
+        let payload;
+        try { payload = JSON.parse(event.data); } catch { return; }
+        if (payload.type === "history") {
+          renderSupportMessages(payload.messages);
+        } else if (payload.type === "message" && payload.message) {
+          const message = payload.message;
+          const kind = message.source === "operator" ? "operator" :
+            message.source === "system" ? "system" : "user";
+          const label = kind === "operator"
+            ? (message.sender_display_name || "کارشناس RemoteVM")
+            : kind === "system" ? "اطلاع‌رسانی" : "شما";
+          addMessage(kind, message.body || "", label, [], Number(message.sequence));
+        } else if (payload.type === "error") {
+          setState("error", "ارسال پیام انجام نشد. دوباره تلاش کنید.");
+        }
+      });
+      socket.addEventListener("close", () => {
+        if (supportSocket === socket) supportSocket = null;
+        updateComposer();
+        if (currentMode === "human" && navigator.onLine && reconnectAttempt < 6) {
+          const delay = Math.min(1000 * (2 ** reconnectAttempt), 15000);
+          reconnectAttempt++;
+          clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(connectHumanSocket, delay);
+          setState("offline", "اتصال قطع شد؛ تلاش مجدد...");
+        }
+      });
+      socket.addEventListener("error", () => setState("offline", "ارتباط با پشتیبانی قطع است."));
+    } catch {
+      setState("error", "اتصال پشتیبانی انسانی برقرار نشد.");
+    }
+  }
+
+  function sendHumanMessage(text) {
+    const message = String(text || "").trim();
+    if (!message || message.length > 1000 || !supportSocket || supportSocket.readyState !== WebSocket.OPEN) {
+      setState("offline", "اتصال با کارشناس برقرار نیست. کمی بعد دوباره تلاش کنید.");
+      return;
+    }
+    const clientMessageId = crypto.randomUUID().replace(/-/g, "");
+    supportSocket.send(JSON.stringify({
+      type: "message",
+      client_message_id: clientMessageId,
+      text: message
+    }));
+    welcome.hidden = true;
+    input.value = "";
+    updateComposer();
+  }
+
+  async function switchToHuman() {
+    if (!supportSession) return;
+    let displayName = "";
+    let phone = "";
+    try { displayName = window.prompt("نام شما (اختیاری):") || ""; } catch {}
+    try { phone = window.prompt("شماره موبایل (اختیاری):") || ""; } catch {}
+    const userMessages = conversationHistory.filter(item => item.role === "user").slice(-6);
+    const summary = conversationHistory.slice(-12)
+      .map(item => (item.role === "user" ? "کاربر: " : "هوش مصنوعی: ") + item.content)
+      .join("\n").slice(0, 4500);
+    const lastQuestion = userMessages.at(-1)?.content || "درخواست گفتگو با کارشناس";
+    try {
+      const result = await supportApi("/api/support/handoff", {
+        ...supportSession, summary, last_question: lastQuestion, display_name: displayName, phone
+      });
+      saveSupportSession(result);
+      currentMode = "human";
+      welcome.hidden = true;
+      messageList.replaceChildren();
+      renderedMessageIds.clear();
+      lastSupportSequence = 0;
+      localStorage.setItem("remotevm-support-sequence", "0");
+      renderSupportMessages(result.messages);
+      updateModeUi();
+      connectHumanSocket();
+    } catch {
+      setState("error", "انتقال به پشتیبانی انسانی انجام نشد. تنظیمات تلگرام را بررسی کنید.");
+    }
+  }
+
+  async function switchToAi() {
+    if (!supportSession) return;
+    try {
+      await supportApi("/api/support/mode", { ...supportSession, mode: "ai" });
+      currentMode = "ai";
+      if (supportSocket) supportSocket.close(1000, "mode changed");
+      supportSocket = null;
+      clearTimeout(reconnectTimer);
+      updateModeUi();
+      setState("idle", "حالت پشتیبانی هوشمند فعال شد.");
+    } catch {
+      setState("error", "تغییر حالت پشتیبانی انجام نشد.");
+    }
+  }
+
+  aiModeButton.addEventListener("click", switchToAi);
+  humanModeButton.addEventListener("click", switchToHuman);
+\n  composer.addEventListener("submit", event => {
     event.preventDefault();
     submitMessage(input.value);
   });
