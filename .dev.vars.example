@@ -2,7 +2,7 @@
 OPENROUTER_API_KEY=
 OPENROUTER_MODEL=
 
-# Human support: use only with a private test group and bot.
+# Human support: use only with a private test group and bot .
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_WEBHOOK_SECRET=
 TELEGRAM_SUPPORT_CHAT_ID=
