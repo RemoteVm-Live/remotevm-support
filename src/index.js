@@ -485,6 +485,258 @@ async function handleChat(request, env) {
   });
 }
 
+
+const SUPPORT_MAX_BODY_BYTES = 12000;
+
+function randomHex(byteLength = 32) {
+  const bytes = new Uint8Array(byteLength);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map(value => value.toString(16).padStart(2, "0")).join("");
+}
+
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
+}
+
+async function readSupportPayload(request) {
+  const type = request.headers.get("content-type") || "";
+  if (!type.toLowerCase().startsWith("application/json")) return { error: "unsupported_media_type", status: 415 };
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > SUPPORT_MAX_BODY_BYTES) return { error: "payload_too_large", status: 413 };
+  let text = "";
+  try {
+    const reader = request.body?.getReader();
+    if (reader) {
+      const chunks = [];
+      let size = 0;
+      while (true) {
+        const part = await reader.read();
+        if (part.done) break;
+        size += part.value.byteLength;
+        if (size > SUPPORT_MAX_BODY_BYTES) {
+          await reader.cancel();
+          return { error: "payload_too_large", status: 413 };
+        }
+        chunks.push(part.value);
+      }
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    }
+    const value = JSON.parse(text);
+    if (!value || typeof value !== "object" || Array.isArray(value)) return { error: "invalid_payload", status: 400 };
+    return { value };
+  } catch {
+    return { error: "invalid_json", status: 400 };
+  }
+}
+
+function supportStub(env, visitorId) {
+  if (!env.VISITOR_CONVERSATION || typeof visitorId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(visitorId)) {
+    throw new Error("invalid_visitor_id");
+  }
+  return env.VISITOR_CONVERSATION.get(env.VISITOR_CONVERSATION.idFromName(visitorId));
+}
+
+async function authorizeSupportSession(env, payload) {
+  const visitorId = payload.visitor_id;
+  const token = payload.session_token;
+  if (typeof visitorId === "string" && /^[a-zA-Z0-9_-]{8,128}$/.test(visitorId) &&
+      typeof token === "string" && /^[a-f0-9]{64}$/.test(token)) {
+    const stub = supportStub(env, visitorId);
+    const tokenHash = await sha256Hex(token);
+    if (await stub.verifyCapabilityTokenHash(tokenHash)) {
+      return { visitorId, token, tokenHash, stub, existing: true };
+    }
+  }
+  const newVisitorId = crypto.randomUUID().replace(/-/g, "");
+  const newToken = randomHex(32);
+  const newHash = await sha256Hex(newToken);
+  const stub = supportStub(env, newVisitorId);
+  await stub.ensureConversation(newVisitorId, newHash);
+  return { visitorId: newVisitorId, token: newToken, tokenHash: newHash, stub, existing: false };
+}
+
+async function telegramApi(env, method, payload) {
+  if (!env.TELEGRAM_BOT_TOKEN) throw new Error("telegram_not_configured");
+  const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(12000)
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.ok) throw new Error("telegram_request_failed");
+  return result.result;
+}
+
+async function ensureTelegramTopic(env, session) {
+  let state = await session.stub.getConversation(session.visitorId);
+  if (state?.telegram_chat_id && state?.message_thread_id) return state;
+  if (!env.TELEGRAM_SUPPORT_CHAT_ID || !env.SUPPORT_DIRECTORY) throw new Error("telegram_not_configured");
+  const topic = await telegramApi(env, "createForumTopic", {
+    chat_id: env.TELEGRAM_SUPPORT_CHAT_ID,
+    name: `Support ${session.visitorId.slice(0, 8)}`
+  });
+  const chatId = String(env.TELEGRAM_SUPPORT_CHAT_ID);
+  await session.stub.setTelegramTopic(chatId, topic.message_thread_id, session.visitorId);
+  const directory = env.SUPPORT_DIRECTORY.get(env.SUPPORT_DIRECTORY.idFromName("remotevm-support-directory"));
+  await directory.registerTopic(chatId, topic.message_thread_id, session.visitorId);
+  state = await session.stub.getConversation(session.visitorId);
+  return state;
+}
+
+async function handleSupportSession(request, env) {
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+  const parsed = await readSupportPayload(request);
+  if (parsed.error) return json({ error: parsed.error }, parsed.status);
+  try {
+    const session = await authorizeSupportSession(env, parsed.value);
+    const state = await session.stub.getConversation(session.visitorId);
+    return json({
+      visitor_id: session.visitorId,
+      session_token: session.token,
+      mode: state?.mode || "ai",
+      messages: await session.stub.listMessages(0)
+    });
+  } catch {
+    return json({ error: "session_unavailable" }, 503);
+  }
+}
+
+async function handleSupportHandoff(request, env) {
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+  const parsed = await readSupportPayload(request);
+  if (parsed.error) return json({ error: parsed.error }, parsed.status);
+  const payload = parsed.value;
+  if (typeof payload.summary !== "string" || payload.summary.length > 5000 ||
+      typeof payload.last_question !== "string" || !payload.last_question.trim() ||
+      payload.last_question.length > 1000) return json({ error: "invalid_handoff" }, 400);
+  try {
+    const session = await authorizeSupportSession(env, payload);
+    const profile = {};
+    if (typeof payload.display_name === "string") profile.displayName = payload.display_name.slice(0, 80);
+    if (typeof payload.phone === "string") profile.phone = payload.phone.slice(0, 32);
+    if (Object.keys(profile).length) await session.stub.updateProfile(session.visitorId, profile);
+    const state = await ensureTelegramTopic(env, session);
+    const handoffText = [
+      "درخواست پشتیبانی انسانی جدید",
+      payload.summary.trim() ? "خلاصه مکالمه هوش مصنوعی:\n" + payload.summary.trim() : "",
+      "آخرین سؤال کاربر:\n" + payload.last_question.trim()
+    ].filter(Boolean).join("\n\n");
+    await telegramApi(env, "sendMessage", {
+      chat_id: state.telegram_chat_id,
+      message_thread_id: state.message_thread_id,
+      text: handoffText
+    });
+    await session.stub.setMode("human", session.visitorId);
+    return json({
+      visitor_id: session.visitorId,
+      session_token: session.token,
+      mode: "human",
+      messages: await session.stub.listMessages(0)
+    });
+  } catch (error) {
+    return json({ error: error?.message === "telegram_not_configured" ? "human_support_not_configured" : "handoff_failed" }, 503);
+  }
+}
+
+async function handleSupportMode(request, env) {
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+  const parsed = await readSupportPayload(request);
+  if (parsed.error) return json({ error: parsed.error }, parsed.status);
+  const payload = parsed.value;
+  if (!["ai", "human"].includes(payload.mode)) return json({ error: "invalid_mode" }, 400);
+  try {
+    const session = await authorizeSupportSession(env, payload);
+    if (payload.mode === "human") await ensureTelegramTopic(env, session);
+    const state = await session.stub.setMode(payload.mode, session.visitorId);
+    return json({
+      visitor_id: session.visitorId,
+      session_token: session.token,
+      mode: state.mode,
+      messages: await session.stub.listMessages(0)
+    });
+  } catch {
+    return json({ error: "mode_change_failed" }, 503);
+  }
+}
+
+async function handleSupportTicket(request, env) {
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+  const parsed = await readSupportPayload(request);
+  if (parsed.error) return json({ error: parsed.error }, parsed.status);
+  try {
+    const session = await authorizeSupportSession(env, parsed.value);
+    const ticket = randomHex(32);
+    await session.stub.issueWebSocketTicket(
+      session.visitorId, session.tokenHash, await sha256Hex(ticket)
+    );
+    return json({ ticket, expires_in: 60, visitor_id: session.visitorId });
+  } catch {
+    return json({ error: "ticket_unavailable" }, 401);
+  }
+}
+
+async function handleSupportSocket(request, env, url) {
+  if (request.method !== "GET" || request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
+    return json({ error: "websocket_upgrade_required" }, 426);
+  }
+  const visitorId = url.searchParams.get("visitor_id") || "";
+  const ticket = url.searchParams.get("ticket") || "";
+  if (!/^[a-zA-Z0-9_-]{8,128}$/.test(visitorId) || !/^[a-f0-9]{64}$/.test(ticket)) {
+    return json({ error: "invalid_ticket" }, 401);
+  }
+  try {
+    const stub = supportStub(env, visitorId);
+    const target = new URL(request.url);
+    target.searchParams.delete("ticket");
+    target.searchParams.set("ticket_hash", await sha256Hex(ticket));
+    return stub.fetch(new Request(target.toString(), request));
+  } catch {
+    return json({ error: "socket_unavailable" }, 503);
+  }
+}
+
+async function handleTelegramWebhook(request, env) {
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+  const supplied = request.headers.get("x-telegram-bot-api-secret-token") || "";
+  if (!env.TELEGRAM_WEBHOOK_SECRET || supplied !== env.TELEGRAM_WEBHOOK_SECRET) {
+    return json({ error: "unauthorized" }, 401);
+  }
+  let update;
+  try { update = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+  const message = update?.message;
+  if (!Number.isSafeInteger(update?.update_id) || !message || !message.chat ||
+      !message.from || message.from.is_bot || !Number.isSafeInteger(message.message_thread_id) ||
+      typeof message.text !== "string" || !message.text.trim() || message.text.length > 4000) {
+    return json({ ok: true });
+  }
+  if (String(message.chat.id) !== String(env.TELEGRAM_SUPPORT_CHAT_ID || "")) return json({ ok: true });
+  const allowedOperators = new Set(String(env.TELEGRAM_OPERATOR_IDS || "")
+    .split(",").map(value => value.trim()).filter(value => /^[1-9][0-9]{0,19}$/.test(value)));
+  if (!allowedOperators.has(String(message.from.id))) return json({ ok: true });
+  try {
+    const directory = env.SUPPORT_DIRECTORY.get(env.SUPPORT_DIRECTORY.idFromName("remotevm-support-directory"));
+    const visitorId = await directory.findVisitor(String(message.chat.id), message.message_thread_id);
+    if (!visitorId) return json({ ok: true });
+    const stub = supportStub(env, visitorId);
+    await stub.recordOperatorMessage(update.update_id, {
+      senderTelegramId: message.from.id,
+      senderDisplayName: [message.from.first_name, message.from.last_name].filter(Boolean).join(" ").slice(0, 80),
+      body: message.text.trim(),
+      createdAt: Number.isSafeInteger(message.date) && message.date > 0 ? message.date : Math.floor(Date.now() / 1000),
+      telegramMessageId: message.message_id
+    });
+    return json({ ok: true });
+  } catch {
+    // Telegram retries non-2xx responses; keep diagnostics private.
+    return json({ error: "webhook_processing_failed" }, 500);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -519,4 +771,4 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
-export { VisitorConversation, SupportDirectory, SupportStorageError } from "./support-storage.js";
+export { VisitorConversation, SupportDirectory } from "./support-durable-objects.js";\nexport { SupportStorageError } from "./support-storage.js";
