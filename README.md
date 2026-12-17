@@ -4,7 +4,9 @@
 
 ## وضعیت فعلی
 
-**مرحله: P5 — API و بازیابی دانش فارسی در شاخه `main` ادغام شده‌اند؛ چهارمین محصول نیز با عنوان و لینک رسمی ثبت شده است. انتشار Production از طریق Cloudflare Workers Builds پس از اجرای build تأیید می‌شود.**
+- شاخه `main`: نسخه P5 پشتیبانی هوشمند.
+- شاخه `feat/human-support-telegram-websocket`: پیاده‌سازی قابلیت پشتیبانی انسانی در حال تکمیل و بازبینی؛ این شاخه هنوز Merge یا Deploy نشده است.
+- وضعیت CI و تست‌های SQLite/Telegram را در Actions همین شاخه بررسی کنید؛ کد این شاخه را Production-ready فرض نکنید.
 
 آدرس Worker منتشرشده: `https://remotevm-support.hutaraa.workers.dev` (تأیید مشاهده رابط توسط مالک). آدرس Health برای بررسی نسخه: `/api/health` که در نسخه P5 باید `stage: P5-knowledge-base` برگرداند. رابط فارسی RTL در iframe مستقل ارائه می‌شود. Loader دکمه شناور را ایجاد می‌کند و iframe فقط پس از کلیک ساخته می‌شود. صفحه `/embed-demo.html` برای آزمایش مستقل Embed است. هیچ تغییری در مخزن سایت اصلی انجام نشده است.
 
@@ -14,6 +16,8 @@ Worker مسیر `POST /api/chat` را با اعتبارسنجی ورودی، م�
 
 ## اسناد
 
+- [راهنمای راه‌اندازی پشتیبانی انسانی و Telegram](docs/HUMAN_SUPPORT_OPERATIONS.md)
+- [معماری پشتیبانی انسانی](docs/HUMAN_SUPPORT_ARCHITECTURE.md)
 - [برنامه پروژه](docs/PROJECT_PLAN.md)
 - [معماری](docs/ARCHITECTURE.md)
 - [تصمیمات](docs/DECISIONS.md)
@@ -84,5 +88,5 @@ OPENROUTER_MODEL=provider/model-id
 
 - مخزن مستقل و انتشار مستقل از سایت اصلی.
 - کلید OpenRouter فقط در Secret سمت Cloudflare.
-- بدون حساب کاربری، دیتابیس مکالمات، Vector DB یا ابزارهای Agent در نسخه اول.
+- بدون ثبت‌نام اجباری؛ قابلیت پشتیبانی انسانی از شناسه تصادفی و capability token استفاده می‌کند و داده مکالمه انسانی را در Durable Objects SQLite نگه می‌دارد. این قابلیت فقط در شاخه feature قرار دارد تا پس از تست و تأیید منتشر شود.
 - عدم دستکاری منطق WebRTC/استریم سایت.
