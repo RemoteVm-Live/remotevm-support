@@ -1,6 +1,6 @@
 # معماری پشتیبانی انسانی RemoteVM
 
-وضعیت: قرارداد معماری H0 — آماده بازبینی پیش از پیاده‌سازی  
+وضعیت: معماری H0 مصوب؛ پیاده‌سازی اولیه H1 و Runtime Test Harness اضافه شده‌اند. اجرای واقعی تست‌ها هنوز باید در CI تأیید شود.  
 Branch: `feat/human-support-telegram-websocket`  
 مبنای طراحی: `main` در commit `fbdeacda5e4cb39a35a3f7610024bc6c9fbd106d`
 
