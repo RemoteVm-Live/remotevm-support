@@ -68,6 +68,23 @@ curl -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
 curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/getWebhookInfo"
 ```
 
+برای Windows PowerShell:
+
+```powershell
+$body = @{
+  url = "https://support.remotevm.ir/api/telegram/webhook"
+  secret_token = $env:TELEGRAM_WEBHOOK_SECRET
+  allowed_updates = @("message")
+} | ConvertTo-Json -Compress
+
+Invoke-RestMethod -Method Post `
+  -Uri "https://api.telegram.org/bot$env:TELEGRAM_BOT_TOKEN/setWebhook" `
+  -ContentType "application/json" `
+  -Body $body
+
+Invoke-RestMethod -Uri "https://api.telegram.org/bot$env:TELEGRAM_BOT_TOKEN/getWebhookInfo"
+```
+
 در این نسخه فقط پیام متنی عادی در Topic پردازش می‌شود. پیام‌های غیرمتنی، پیام‌های خارج از گروه، Topicهای ناشناخته و اپراتورهای خارج از allowlist نادیده گرفته می‌شوند.
 
 ## 5. قرارداد API سمت مرورگر
