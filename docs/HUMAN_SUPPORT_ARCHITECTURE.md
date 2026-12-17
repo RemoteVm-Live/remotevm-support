@@ -53,7 +53,7 @@ Branch: `feat/human-support-telegram-websocket`
 
 ### Wrangler
 
-به `wrangler.jsonc` دو binding برای کلاس‌های فوق اضافه خواهد شد و برای هر دو کلاس SQLite migration تعریف می‌شود. نام دقیق bindingها در پیاده‌سازی ثابت می‌شود. پیکربندی فعلی از قبل Migration ندارد؛ نخستین Migration باید با tag یکتا افزوده شود. از ترکیب هم‌زمان `exports` و آرایه `migrations` استفاده نخواهد شد.
+در `wrangler.jsonc` برای هر دو کلاس binding تعریف می‌شود و هر کلاس در `exports` با `storage: sqlite` ثبت می‌شود. این Worker هنوز Migration قدیمی ندارد؛ بنابراین از روش declarative جدید `exports` استفاده می‌کنیم و آرایه legacy `migrations` اضافه نمی‌کنیم. این دو روش نباید هم‌زمان در یک پیکربندی استفاده شوند.
 
 ## 4. مدل داده SQLite
 
