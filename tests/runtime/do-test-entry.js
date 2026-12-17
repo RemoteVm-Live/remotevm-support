@@ -27,6 +27,7 @@ async function dispatch(storage, request) {
       case "ticket": result = storage.issueWebSocketTicket(input.visitorId, input.tokenHash, input.ticketHash); break;
       case "consumeTicket": result = storage.consumeWebSocketTicket(input.ticketHash); break;
       case "operator": result = await storage.recordOperatorMessage(input.updateId, input.message); break;
+      case "outboxCount": result = storage.ctx.storage.sql.exec("SELECT COUNT(*) AS count FROM telegram_outbox").toArray()[0].count; break;
       case "socketMessage": {
         const sent = [];
         await storage.webSocketMessage({ send: value => sent.push(JSON.parse(value)) }, JSON.stringify(input.message));
