@@ -1,7 +1,7 @@
 import {
   VisitorConversation as VisitorConversationStorage,
   SupportDirectory as SupportDirectoryStorage
-} from "../../src/support-storage.js";
+} from "../../src/support-durable-objects.js";
 
 async function dispatch(storage, request) {
   let input;
@@ -24,6 +24,15 @@ async function dispatch(storage, request) {
       case "append": result = storage.appendMessage(input.message); break;
       case "messages": result = storage.listMessages(input.afterSequence ?? 0); break;
       case "processed": result = storage.markTelegramUpdateProcessed(input.updateId); break;
+      case "ticket": result = storage.issueWebSocketTicket(input.visitorId, input.tokenHash, input.ticketHash); break;
+      case "consumeTicket": result = storage.consumeWebSocketTicket(input.ticketHash); break;
+      case "operator": result = await storage.recordOperatorMessage(input.updateId, input.message); break;
+      case "socketMessage": {
+        const sent = [];
+        await storage.webSocketMessage({ send: value => sent.push(JSON.parse(value)) }, JSON.stringify(input.message));
+        result = sent;
+        break;
+      }
       case "registerTopic": result = storage.registerTopic(input.chatId, input.threadId, input.visitorId); break;
       case "findVisitor": result = storage.findVisitor(input.chatId, input.threadId); break;
       case "findTopic": result = storage.findTopic(input.visitorId); break;
