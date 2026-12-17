@@ -604,6 +604,7 @@ async function handleSupportSession(request, env) {
       visitor_id: session.visitorId,
       session_token: session.token,
       mode: state?.mode || "ai",
+      has_human_support: Boolean(state?.telegram_chat_id && state?.message_thread_id),
       messages: await session.stub.listMessages(0)
     });
   } catch {
@@ -648,6 +649,7 @@ async function handleSupportHandoff(request, env) {
       visitor_id: session.visitorId,
       session_token: session.token,
       mode: "human",
+      has_human_support: true,
       messages: await session.stub.listMessages(0)
     });
   } catch (error) {
@@ -670,6 +672,7 @@ async function handleSupportMode(request, env) {
       visitor_id: session.visitorId,
       session_token: session.token,
       mode: state.mode,
+      has_human_support: Boolean(state.telegram_chat_id && state.message_thread_id),
       messages: await session.stub.listMessages(0)
     });
   } catch {
