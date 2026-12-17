@@ -18,7 +18,25 @@ const REQUEST_TIMEOUT_MS = 20000;
 const RATE_LIMIT_REQUESTS = 5;
 const RATE_LIMIT_WINDOW_MS = 60000;
 const MAX_KNOWLEDGE_CHARS = 7000;
-const MAX_KNOWLEDGE_SECTIONS = 3;
+const MAX_KNOWLEDGE_SECTIONS = 4;
+const ALLOWED_WORKER_HOSTS = new Set(["support.remotevm.ir", "remotevm-support.hutaraa.workers.dev", "localhost", "127.0.0.1"]);
+const PRODUCT_CARDS = [
+  { id:"capture-edid", title:"کارت کپچر HDMI با EDID", description:"کارت کپچر HDMI به USB با شبیه‌ساز EDID و حالت وبکم؛ مناسب آزمون آنلاین، استریمینگ و ضبط ویدیو.", specs:["حداکثر کیفیت اعلام‌شده 4K@30fps","شبیه‌ساز EDID","سازگار با OBS، Skype و Teams"], url:"https://remotevm.ir/product/" },
+  { id:"capture-edid-audio", title:"کارت کپچر HDMI با EDID و ورودی/خروجی صدا", description:"مدل دارای ورودی میکروفون و خروجی هدفون، مناسب استریمینگ حرفه‌ای و ویدیوکنفرانس.", specs:["ورودی میکروفون و خروجی هدفون","کیفیت اعلام‌شده 4K@60fps","شبیه‌ساز EDID پیشرفته"], url:"https://remotevm.ir/product/" },
+  { id:"mini-stream-server", title:"مینی سرور انتقال تصویر", description:"مینی سرور وب‌محور برای انتقال تصویر، استریمینگ و ویدیوکنفرانس.", specs:["پردازنده ARM","رابط کاربری وب‌محور","کنترل از راه دور"], url:"https://remotevm.ir/product/" },
+  { id:"vmware-home-edition", title:"آموزش ریموت آزمون‌های Home Edition با VMware", description:"دوره مقدماتی آشنایی با VMware Workstation و روش‌های دسترسی از راه دور.", specs:["۵ جلسه آموزشی","مجموعاً ۵۷ دقیقه","ارائه و ثبت‌نام از طریق مکتب‌خونه"], url:"https://remotevm.ir/product/%D8%A2%D9%85%D9%88%D8%B2%D8%B4-%D8%B1%DB%8C%D9%85%D9%88%D8%AA-vmware-home-edition.html" }
+];
+function selectProductCards(query, history = []) {
+  const text = normalizeKnowledgeText([...(Array.isArray(history) ? history.filter(item => item?.role === "user" && typeof item.content === "string").slice(-3).map(item => item.content) : []), query].join(" "));
+  const selected = [];
+  if (/(?:کپچر|capture|edid|hdmi|کارت کپچر)/u.test(text)) {
+    if (/(?:میکروفون|هدفون|ورودی صدا|خروجی صدا|audio|headphone|microphone)/u.test(text)) selected.push(PRODUCT_CARDS[1]);
+    else selected.push(PRODUCT_CARDS[0], PRODUCT_CARDS[1]);
+  }
+  if (/(?:مینی سرور|mini server|استریمینگ سرور)/u.test(text)) selected.push(PRODUCT_CARDS[2]);
+  if (/(?:vmware|وی ام ویر|ریموت آزمون|home edition)/u.test(text)) selected.push(PRODUCT_CARDS[3]);
+  return selected.slice(0, 4);
+}
 
 function normalizeKnowledgeText(value) {
   return String(value || "").toLowerCase()
@@ -184,6 +202,8 @@ async function handleChat(request, env) {
   if (!contentType.toLowerCase().startsWith("application/json")) {
     return json({ error: "unsupported_media_type" }, 415);
   }
+  const origin = request.headers.get("origin");
+  if (!origin || origin !== new URL(request.url).origin) return json({ error: "origin_not_allowed" }, 403);
 
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > MAX_BODY_BYTES) {
@@ -308,6 +328,7 @@ async function handleChat(request, env) {
 
   return json({
     reply: answer.trim(),
+    products: knowledgeResult.status === "matched" ? selectProductCards(payload.message, payload.history) : [],
     usage: result.usage && typeof result.usage.total_tokens === "number"
       ? { total_tokens: result.usage.total_tokens }
       : null
@@ -317,6 +338,7 @@ async function handleChat(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (!ALLOWED_WORKER_HOSTS.has(url.hostname) || (url.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(url.hostname))) return json({ error: "host_not_allowed" }, 404);
 
     if (url.pathname === "/api/health") {
       if (request.method !== "GET") {

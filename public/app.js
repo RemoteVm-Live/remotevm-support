@@ -26,11 +26,12 @@
   const embedMode = params.get("embed") === "1" && window.parent !== window;
   if (embedMode) document.documentElement.classList.add("is-embedded");
   const requestedParentOrigin = params.get("parentOrigin");
-  const allowedParentOrigins = new Set([
-    "https://remotevm.ir",
-    "http://127.0.0.1:8787",
-    "http://localhost:8787"
-  ]);
+  const allowedParentOrigins = ["https://remotevm.ir", "https://www.remotevm.ir", "https://remotevm-support.hutaraa.workers.dev", "http://127.0.0.1:8787", "http://localhost:8787"];
+  function isAllowedParentOrigin(value) {
+    if (allowedParentOrigins.includes(value)) return true;
+    try { const url = new URL(value); return url.protocol === "https:" && url.hostname.endsWith(".remotevm.ir") && url.hostname !== "remotevm.ir"; }
+    catch { return false; }
+  }
   let parentOrigin = null;
   const conversationHistory = [];
   let pendingController = null;
@@ -38,7 +39,7 @@
   if (embedMode && requestedParentOrigin) {
     try {
       const candidate = new URL(requestedParentOrigin).origin;
-      if (allowedParentOrigins.has(candidate)) parentOrigin = candidate;
+      if (isAllowedParentOrigin(candidate)) parentOrigin = candidate;
     } catch {
       parentOrigin = null;
     }
@@ -69,7 +70,7 @@
     input.style.height = Math.min(input.scrollHeight, 112) + "px";
   }
 
-  function addMessage(kind, text, label) {
+  function addMessage(kind, text, label, products = []) {
     const article = document.createElement("article");
     article.className = "message message-" + kind;
     const meta = document.createElement("span");
@@ -79,6 +80,52 @@
     bubble.className = "message-bubble";
     bubble.textContent = text;
     article.append(meta, bubble);
+    if (kind === "assistant" && Array.isArray(products) && products.length) {
+      const list = document.createElement("div");
+      list.className = "product-card-list";
+      for (const product of products.slice(0, 4)) {
+        if (!product || typeof product.title !== "string" || typeof product.url !== "string") continue;
+        let productUrl;
+        try { productUrl = new URL(product.url); } catch { continue; }
+        if (productUrl.protocol !== "https:" || productUrl.hostname !== "remotevm.ir") continue;
+        const card = document.createElement("article");
+        card.className = "product-card";
+        const icon = document.createElement("div");
+        icon.className = "product-card-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = "R";
+        const body = document.createElement("div");
+        body.className = "product-card-body";
+        const title = document.createElement("strong");
+        title.className = "product-card-title";
+        title.textContent = product.title;
+        const description = document.createElement("p");
+        description.className = "product-card-description";
+        description.textContent = typeof product.description === "string" ? product.description : "";
+        body.append(title, description);
+        if (Array.isArray(product.specs) && product.specs.length) {
+          const specs = document.createElement("ul");
+          specs.className = "product-card-specs";
+          for (const spec of product.specs.slice(0, 3)) {
+            if (typeof spec !== "string") continue;
+            const item = document.createElement("li");
+            item.textContent = spec;
+            specs.append(item);
+          }
+          body.append(specs);
+        }
+        const link = document.createElement("a");
+        link.className = "product-card-link";
+        link.href = productUrl.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "مشاهده محصول";
+        body.append(link);
+        card.append(icon, body);
+        list.append(card);
+      }
+      if (list.childElementCount) article.append(list);
+    }
     messageList.append(article);
     messageList.parentElement.scrollTop = messageList.parentElement.scrollHeight;
   }
@@ -121,7 +168,7 @@
         { role: "assistant", content: result.reply }
       );
       if (conversationHistory.length > 6) conversationHistory.splice(0, conversationHistory.length - 6);
-      addMessage("assistant", result.reply, "پشتیبانی RemoteVM");
+      addMessage("assistant", result.reply, "پشتیبانی RemoteVM", result.products);
       setState("idle", "پاسخ دریافت شد.");
     } catch (error) {
       if (error.name !== "AbortError") {

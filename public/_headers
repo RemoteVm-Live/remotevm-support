@@ -1,0 +1,5 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: frame-ancestors 'self' https://remotevm.ir https://www.remotevm.ir https://*.remotevm.ir https://remotevm-support.hutaraa.workers.dev http://localhost:8787 http://127.0.0.1:8787

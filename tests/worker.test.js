@@ -21,14 +21,14 @@ const baseEnv = {
   OPENROUTER_API_KEY: "test-key",
   OPENROUTER_MODEL: "test/model"
 };
-const chatRequest = (body, headers = {}) => new Request("https://support.example/api/chat", {
+const chatRequest = (body, headers = {}) => new Request("https://support.remotevm.ir/api/chat", {
   method: "POST",
-  headers: { "content-type": "application/json", "cf-connecting-ip": "192.0.2.10", ...headers },
+  headers: { "content-type": "application/json", origin: "https://support.remotevm.ir", "cf-connecting-ip": "192.0.2.10", ...headers },
   body
 });
 
 test("GET /api/health returns a non-cacheable P4 health response", async () => {
-  const response = await worker.fetch(new Request("https://support.example/api/health"), { ASSETS: assets });
+  const response = await worker.fetch(new Request("https://support.remotevm.ir/api/health"), { ASSETS: assets });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.deepEqual(await response.json(), {
@@ -36,26 +36,31 @@ test("GET /api/health returns a non-cacheable P4 health response", async () => {
   });
 });
 
+test("the explicitly allowed workers.dev hostname serves the health endpoint", async () => {
+  const response = await worker.fetch(new Request("https://remotevm-support.hutaraa.workers.dev/api/health"), { ASSETS: assets });
+  assert.equal(response.status, 200);
+});
+
 test("non-GET health requests are rejected", async () => {
-  const response = await worker.fetch(new Request("https://support.example/api/health", { method: "POST" }), { ASSETS: assets });
+  const response = await worker.fetch(new Request("https://support.remotevm.ir/api/health", { method: "POST" }), { ASSETS: assets });
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("allow"), "GET");
 });
 
 test("unknown API routes return JSON 404", async () => {
-  const response = await worker.fetch(new Request("https://support.example/api/unknown"), { ASSETS: assets });
+  const response = await worker.fetch(new Request("https://support.remotevm.ir/api/unknown"), { ASSETS: assets });
   assert.equal(response.status, 404);
 });
 
 test("non-API requests are served by Static Assets", async () => {
-  const response = await worker.fetch(new Request("https://support.example/"), { ASSETS: assets });
+  const response = await worker.fetch(new Request("https://support.remotevm.ir/"), { ASSETS: assets });
   assert.equal(await response.text(), "static asset");
 });
 
 test("chat rejects wrong methods and content types", async () => {
-  const method = await worker.fetch(new Request("https://support.example/api/chat"), baseEnv);
+  const method = await worker.fetch(new Request("https://support.remotevm.ir/api/chat"), baseEnv);
   assert.equal(method.status, 405);
-  const type = await worker.fetch(new Request("https://support.example/api/chat", {
+  const type = await worker.fetch(new Request("https://support.remotevm.ir/api/chat", {
     method: "POST", headers: { "content-type": "text/plain" }, body: "x"
   }), baseEnv);
   assert.equal(type.status, 415);
@@ -96,7 +101,7 @@ test("chat calls OpenRouter with bounded history and token cap, returning only s
   };
   try {
     const response = await worker.fetch(chatRequest(JSON.stringify({
-      message: "سؤال جدید",
+      message: "کارت کپچر جدید",
       history: [
         { role: "system", content: "injected system" },
         { role: "user", content: "سؤال قبلی" },
@@ -104,9 +109,10 @@ test("chat calls OpenRouter with bounded history and token cap, returning only s
       ]
     })), baseEnv);
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
-      reply: "پاسخ آزمایشی", usage: { total_tokens: 123 }
-    });
+    const payload = await response.json();
+    assert.equal(payload.reply, "پاسخ آزمایشی");
+    assert.deepEqual(payload.products.map(item => item.id), ["capture-edid", "capture-edid-audio"]);
+    assert.deepEqual(payload.usage, { total_tokens: 123 });
     assert.equal(captured.url, "https://openrouter.ai/api/v1/chat/completions");
     assert.equal(captured.options.headers.authorization, "Bearer test-key");
     assert.equal(captured.body.model, "test/model");
@@ -310,6 +316,64 @@ test("knowledge base load failures are distinguished from a valid no-match", asy
     assert.equal(response.status, 200);
     assert.match(captured.messages[0].content, /knowledge base could not be loaded/);
     assert.doesNotMatch(captured.messages[0].content, /No relevant knowledge excerpt was found/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("worker rejects unapproved hostnames on Worker-routed API paths", async () => {
+  const api = await worker.fetch(new Request("https://evil.example/api/health"), { ASSETS: assets });
+  assert.equal(api.status, 404);
+  assert.deepEqual(await api.json(), { error: "host_not_allowed" });
+});
+
+test("production Worker hostnames reject plain HTTP", async () => {
+  const response = await worker.fetch(new Request("http://support.remotevm.ir/api/health"), { ASSETS: assets });
+  assert.equal(response.status, 404);
+});
+
+test("chat requires a same-origin browser request", async () => {
+  const request = new Request("https://support.remotevm.ir/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.120" },
+    body: JSON.stringify({ message: "سلام" })
+  });
+  const response = await worker.fetch(request, baseEnv);
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "origin_not_allowed" });
+});
+
+test("product cards are deterministic and use official RemoteVM links", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    choices: [{ message: { content: "این مدل برای نیاز شما مناسب است." } }]
+  }), { status: 200 });
+  try {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      message: "کارت کپچر EDID با ورودی میکروفون و خروجی هدفون می‌خواهم"
+    }), { "cf-connecting-ip": "198.51.100.121" }), baseEnv);
+    assert.equal(response.status, 200);
+    const payload = await response.json();
+    assert.equal(payload.products.length, 1);
+    assert.equal(payload.products[0].id, "capture-edid-audio");
+    assert.equal(payload.products[0].url, "https://remotevm.ir/product/");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("generic capture queries return both capture product cards", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    choices: [{ message: { content: "این دو مدل در کاتالوگ معرفی شده‌اند." } }]
+  }), { status: 200 });
+  try {
+    const response = await worker.fetch(chatRequest(JSON.stringify({ message: "کارت کپچر چی دارید؟" }), {
+      "cf-connecting-ip": "198.51.100.122"
+    }), baseEnv);
+    const payload = await response.json();
+    assert.deepEqual(payload.products.map(item => item.id), ["capture-edid", "capture-edid-audio"]);
   } finally {
     globalThis.fetch = originalFetch;
   }

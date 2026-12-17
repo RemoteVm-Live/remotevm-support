@@ -15,3 +15,16 @@ html.is-embedded,html.is-embedded body{width:100%;height:100%;min-height:100%;ov
 html.is-embedded .support-shell{width:100%;height:100%;min-height:100%;padding:0;display:block}
 html.is-embedded .chat-panel{width:100%;height:100%;min-height:0;border-radius:0;box-shadow:none}
 html.is-embedded .closed-panel{width:100%;max-width:none;min-height:100%;border:0;border-radius:0;box-shadow:none}
+
+
+/* Product cards rendered from validated structured Worker data. */
+.product-card-list{display:grid;gap:10px;width:min(100%,560px);margin-top:10px}
+.product-card{display:flex;gap:12px;padding:13px;border:1px solid rgba(53,212,208,.2);border-radius:15px;background:linear-gradient(145deg,rgba(26,54,76,.72),rgba(15,29,46,.9))}
+.product-card-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border:1px solid rgba(53,212,208,.25);border-radius:12px;background:rgba(53,212,208,.09);color:var(--cyan);font-weight:800;font-size:19px}
+.product-card-body{min-width:0;display:grid;gap:7px}
+.product-card-title{color:#eff8ff;font-size:12px;line-height:1.8}
+.product-card-description{margin:0;color:#aebfd1;font-size:10px;line-height:1.9}
+.product-card-specs{margin:0;padding-inline-start:18px;color:#9bb4c9;font-size:10px;line-height:1.9}
+.product-card-link{justify-self:start;color:#70d6e0;font-size:10px;text-decoration:none;border-bottom:1px solid rgba(112,214,224,.35);padding-bottom:2px}
+.product-card-link:hover{color:#fff}
+@media(max-width:600px){.product-card{padding:11px}.product-card-icon{width:36px;height:36px;flex-basis:36px}}
