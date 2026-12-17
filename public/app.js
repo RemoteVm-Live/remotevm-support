@@ -416,7 +416,8 @@
 
   aiModeButton.addEventListener("click", switchToAi);
   humanModeButton.addEventListener("click", switchToHuman);
-\n  composer.addEventListener("submit", event => {
+
+  composer.addEventListener("submit", event => {
     event.preventDefault();
     submitMessage(input.value);
   });
