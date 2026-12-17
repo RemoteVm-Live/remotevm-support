@@ -20,15 +20,6 @@ const RATE_LIMIT_WINDOW_MS = 60000;
 const MAX_KNOWLEDGE_CHARS = 7000;
 const MAX_KNOWLEDGE_SECTIONS = 4;
 const ALLOWED_WORKER_HOSTS = new Set(["support.remotevm.ir", "remotevm-support.hutaraa.workers.dev", "localhost", "127.0.0.1"]);
-const FRAME_ANCESTORS = "'self' https://remotevm.ir https://www.remotevm.ir https://*.remotevm.ir https://remotevm-support.hutaraa.workers.dev http://localhost:8787 http://127.0.0.1:8787";
-function withSecurityHeaders(response) {
-  const headers = new Headers(response.headers);
-  headers.set("x-content-type-options", "nosniff");
-  headers.set("referrer-policy", "strict-origin-when-cross-origin");
-  headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
-  headers.set("content-security-policy", "frame-ancestors " + FRAME_ANCESTORS);
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-}
 const PRODUCT_CARDS = [
   { id:"capture-edid", title:"کارت کپچر HDMI با EDID", description:"کارت کپچر HDMI به USB با شبیه‌ساز EDID و حالت وبکم؛ مناسب آزمون آنلاین، استریمینگ و ضبط ویدیو.", specs:["حداکثر کیفیت اعلام‌شده 4K@30fps","شبیه‌ساز EDID","سازگار با OBS، Skype و Teams"], url:"https://remotevm.ir/product/" },
   { id:"capture-edid-audio", title:"کارت کپچر HDMI با EDID و ورودی/خروجی صدا", description:"مدل دارای ورودی میکروفون و خروجی هدفون، مناسب استریمینگ حرفه‌ای و ویدیوکنفرانس.", specs:["ورودی میکروفون و خروجی هدفون","کیفیت اعلام‌شده 4K@60fps","شبیه‌ساز EDID پیشرفته"], url:"https://remotevm.ir/product/" },
@@ -368,6 +359,6 @@ export default {
       return json({ error: "not_found" }, 404);
     }
 
-    return withSecurityHeaders(await env.ASSETS.fetch(request));
+    return env.ASSETS.fetch(request);
   }
 };
