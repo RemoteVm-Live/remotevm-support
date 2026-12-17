@@ -255,6 +255,12 @@ export class VisitorConversation extends VisitorConversationStorage {
   }
 
   async alarm() {
+    const retentionCutoff = nowSeconds() - (30 * 24 * 60 * 60);
+    this.ctx.storage.sql.exec("DELETE FROM processed_updates WHERE processed_at < ?", retentionCutoff);
+    this.ctx.storage.sql.exec(
+      "DELETE FROM telegram_outbox WHERE status IN ('sent', 'failed') AND created_at < ?",
+      retentionCutoff
+    );
     const pending = rows(this.ctx.storage.sql.exec(
       "SELECT outbox_id FROM telegram_outbox WHERE status = 'pending' ORDER BY created_at LIMIT 10"
     ));
