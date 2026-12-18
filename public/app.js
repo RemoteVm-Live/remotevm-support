@@ -61,12 +61,13 @@
     }
   }
 
-  function notifyParent(type) {
+  function notifyParent(type, detail = {}) {
     if (!embedMode || !parentOrigin) return;
     window.parent.postMessage({
       channel: "remotevm-support",
       version: 1,
-      type
+      type,
+      ...detail
     }, parentOrigin);
   }
 
@@ -157,6 +158,7 @@
     }
     messageList.append(article);
     messageList.parentElement.scrollTop = messageList.parentElement.scrollHeight;
+    return true;
   }
 
   async function submitMessage(text) {
@@ -330,7 +332,11 @@ let isConnectingSocket = false;
           const label = kind === "operator"
             ? (message.sender_display_name || "کارشناس RemoteVM")
             : kind === "system" ? "اطلاع‌رسانی" : "شما";
-          addMessage(kind, message.body || "", label, [], Number(message.sequence));
+          const sequence = Number(message.sequence);
+          const added = addMessage(kind, message.body || "", label, [], Number.isSafeInteger(sequence) ? sequence : null);
+          if (added && kind === "operator" && Number.isSafeInteger(sequence)) {
+            notifyParent("OPERATOR_MESSAGE", { sequence });
+          }
         } else if (payload.type === "error") {
           setState("error", "ارسال پیام انجام نشد. دوباره تلاش کنید.");
         }

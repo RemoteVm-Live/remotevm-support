@@ -63,3 +63,27 @@ test("human support controls and reconnecting WebSocket client are present", () 
   assert.match(js, /has_human_support/);
   assert.match(css, /\.mode-switch/);
 });
+
+
+test("embedded launcher is compact by default and expands accessibly on hover/focus", async () => {
+  const embed = await readFile(new URL("../public/embed.js", import.meta.url), "utf8");
+  assert.match(embed, /width: 62px; height: 62px/);
+  assert.match(embed, /width: 155px/);
+  assert.match(embed, /250ms ease/);
+  assert.match(embed, /focus-visible/);
+  assert.match(embed, /پشتیبانی/);
+  assert.match(embed, /remotevm-unread-badge/);
+});
+
+test("embedded widget stays mounted while minimized and validates operator notifications", async () => {
+  const embed = await readFile(new URL("../public/embed.js", import.meta.url), "utf8");
+  const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.match(embed, /frame\.hidden = true/);
+  assert.doesNotMatch(embed, /frame\.remove\(\)/);
+  assert.match(embed, /event\.source !== frame\.contentWindow/);
+  assert.match(embed, /event\.origin === supportOrigin/);
+  assert.match(embed, /data\.type === "OPERATOR_MESSAGE"/);
+  assert.match(embed, /unreadSequences\.has\(data\.sequence\)/);
+  assert.match(app, /notifyParent\("OPERATOR_MESSAGE", \{ sequence \}\)/);
+  assert.match(app, /kind === "operator"/);
+});
