@@ -593,8 +593,12 @@ async function ensureTelegramTopic(env, session) {
 }
 
 async function handleSupportSession(request, env) {
-  if (!consumeRateLimit("support-session:" + (request.headers.get("cf-connecting-ip") || "unknown"))) return json({ error: "rate_limited" }, 429);
-  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+  if (!consumeRateLimit("support-session:" + (request.headers.get("cf-connecting-ip") || "unknown"))) {
+    return json({ error: "rate_limited" }, 429);
+  }
+  if (request.method !== "POST") {
+    return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+  }
   const parsed = await readSupportPayload(request);
   if (parsed.error) return json({ error: parsed.error }, parsed.status);
   try {
@@ -607,7 +611,12 @@ async function handleSupportSession(request, env) {
       has_human_support: Boolean(state?.telegram_chat_id && state?.message_thread_id),
       messages: await session.stub.listMessages(0)
     });
-  } catch {
+  } catch (error) {
+    console.error("support_session_failed", {
+      name: error?.name || "Error",
+      message: error?.message || String(error),
+      code: typeof error?.code === "string" ? error.code : undefined
+    });
     return json({ error: "session_unavailable" }, 503);
   }
 }
@@ -653,8 +662,21 @@ async function handleSupportHandoff(request, env) {
       messages: await session.stub.listMessages(0)
     });
   } catch (error) {
-    return json({ error: error?.message === "telegram_not_configured" ? "human_support_not_configured" : "handoff_failed" }, 503);
-  }
+      console.error("support_handoff_failed", {
+        name: error?.name || "Error",
+        message: error?.message || String(error),
+        code: typeof error?.code === "string" ? error.code : undefined
+      });
+      return json(
+        {
+          error:
+            error?.message === "telegram_not_configured"
+              ? "human_support_not_configured"
+              : "handoff_failed"
+        },
+        503
+      );
+    }
 }
 
 async function handleSupportMode(request, env) {
@@ -769,12 +791,30 @@ export default {
 
     if (url.pathname === "/api/health") {
       if (request.method !== "GET") {
-        return json({ error: "method_not_allowed" }, 405, { allow: "GET" });
+        return json({ error: "method_not_allowed" }, 405, { Allow: "GET" });
       }
+
+      const hasAi = Boolean(env?.OPENROUTER_API_KEY && env?.OPENROUTER_MODEL);
+      const hasDurableObjects = Boolean(
+        env?.VISITOR_CONVERSATION && env?.SUPPORT_DIRECTORY
+      );
+      const hasTelegram = Boolean(
+        env?.TELEGRAM_BOT_TOKEN &&
+        env?.TELEGRAM_SUPPORT_CHAT_ID &&
+        env?.TELEGRAM_WEBHOOK_SECRET
+      );
+
       return json({
         status: "ok",
         service: "remotevm-support",
-        stage: "P5-knowledge-base"
+        stage:
+          env?.APP_STAGE ||
+          (hasDurableObjects ? "human-support" : "P5-knowledge-base"),
+        capabilities: {
+          ai_chat: hasAi,
+          durable_objects: hasDurableObjects,
+          telegram_handoff: hasTelegram,
+        },
       });
     }
 
@@ -782,19 +822,31 @@ export default {
       return handleChat(request, env);
     }
 
-    if (url.pathname === "/api/support/session") return handleSupportSession(request, env);
-    if (url.pathname === "/api/support/handoff") return handleSupportHandoff(request, env);
-    if (url.pathname === "/api/support/mode") return handleSupportMode(request, env);
-    if (url.pathname === "/api/support/ws-ticket") return handleSupportTicket(request, env);
-    if (url.pathname === "/api/support/socket") return handleSupportSocket(request, env, url);
-    if (url.pathname === "/api/telegram/webhook") return handleTelegramWebhook(request, env);
+    if (url.pathname === "/api/support/session") {
+      return handleSupportSession(request, env);
+    }
+    if (url.pathname === "/api/support/handoff") {
+      return handleSupportHandoff(request, env);
+    }
+    if (url.pathname === "/api/support/mode") {
+      return handleSupportMode(request, env);
+    }
+    if (url.pathname === "/api/support/ws-ticket") {
+      return handleSupportTicket(request, env);
+    }
+    if (url.pathname === "/api/support/socket") {
+      return handleSupportSocket(request, env, url);
+    }
+    if (url.pathname === "/api/telegram/webhook") {
+      return handleTelegramWebhook(request, env);
+    }
 
     if (url.pathname.startsWith("/api/")) {
       return json({ error: "not_found" }, 404);
     }
 
     return env.ASSETS.fetch(request);
-  }
+  },
 };
 export { VisitorConversation, SupportDirectory } from "./support-durable-objects.js";
 export { SupportStorageError } from "./support-storage.js";
