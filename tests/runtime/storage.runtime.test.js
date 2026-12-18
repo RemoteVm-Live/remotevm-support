@@ -84,19 +84,56 @@ test("topic directory rejects ownership and visitor mapping conflicts", async t 
 
 test("SQLite state persists across Miniflare restart", async t => {
   const directory = await mkdtemp(join(tmpdir(), "remotevm-support-persist-"));
-  t.after(() => rm(directory, { recursive: true, force: true }));
-  const first = await createHarness(directory);
+  let first;
+  let second;
+  t.after(async () => {
+    const cleanupErrors = [];
+    for (const runtime of [second, first]) {
+      if (!runtime) continue;
+      try {
+        await runtime.close(false);
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
+    }
+    try {
+      await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+    if (cleanupErrors.length) {
+      throw new AggregateError(cleanupErrors, "Miniflare persistence cleanup failed");
+    }
+  });
+  first = await createHarness(directory);
   const stub = await first.visitor("persisted");
   await call(stub, { action: "ensure", visitorId: "persisted", tokenHash: "persist-hash" });
   await call(stub, { action: "append", message: {
     messageId: "persist-1", source: "visitor", body: "persist me"
   }});
   await first.close(false);
-  const second = await createHarness(directory);
-  t.after(() => second.close(false));
+  first = null;
+  second = await createHarness(directory);
   const restored = await call(await second.visitor("persisted"), { action: "messages" });
   assert.equal(restored.result.length, 1);
   assert.equal(restored.result[0].body, "persist me");
+});
+
+test("Durable Object classes inherit from the real cloudflare:workers base", async t => {
+  const h = await createHarness();
+  t.after(() => h.close());
+  const visitor = await call(await h.visitor("inheritance"), { action: "inheritance" });
+  assert.deepEqual(visitor.result, {
+    durableObject: true,
+    hasContext: true,
+    hasSql: true
+  });
+  const directory = await call(await h.directoryStub(), { action: "inheritance" });
+  assert.deepEqual(directory.result, {
+    durableObject: true,
+    hasContext: true,
+    hasSql: true
+  });
 });
 
 
@@ -112,6 +149,11 @@ test("WebSocket tickets are one-time and expire through durable SQLite storage",
   assert.equal(issued.ok, true);
   assert.equal((await call(stub, { action: "consumeTicket", ticketHash })).result, true);
   assert.equal((await call(stub, { action: "consumeTicket", ticketHash })).result, false);
+  const expiredTicketHash = "b".repeat(64);
+  assert.equal((await call(stub, {
+    action: "expiredTicket", ticketHash: expiredTicketHash
+  })).result, true);
+  assert.equal((await call(stub, { action: "consumeTicket", ticketHash: expiredTicketHash })).result, false);
 });
 
 test("operator webhook update is atomically deduplicated and stored once", async t => {

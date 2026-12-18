@@ -23,6 +23,8 @@ npm run test:runtime
 
 Runtime tests از Miniflare و SQLite واقعی استفاده می‌کنند. Test-only Durable Object classes در `tests/runtime/do-test-entry.js` قرار دارند و در Wrangler Production config ثبت نشده‌اند.
 
+Node unit tests برای بارگذاری ماژول‌های Worker در محیط Node از یک shim آزمایشی در `tests/node-compat/` استفاده می‌کنند. این shim فقط در `npm test` فعال است و `npm run test:runtime` بدون آن اجرا می‌شود؛ بنابراین اثبات وراثت واقعی Durable Object فقط از Runtime tests می‌آید.
+
 ## پوشش Runtime
 
 - Schema و ایجاد واقعی DO
@@ -33,6 +35,8 @@ Runtime tests از Miniflare و SQLite واقعی استفاده می‌کنند
 - Telegram update deduplication و رقابت هم‌زمان
 - Topic mapping conflicts
 - Persistence با راه‌اندازی مجدد Miniflare
+- وراثت واقعی دو کلاس `VisitorConversation` و `SupportDirectory` از `DurableObject` واقعی `cloudflare:workers`
+- یک‌بارمصرف‌بودن و انقضای ticket WebSocket
 
 ## محدودیت اثبات
 

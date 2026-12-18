@@ -54,20 +54,22 @@ test("message retention policy is fixed at twenty", () => {
 test("VisitorConversation validates untrusted inputs before SQL", () => {
   const { ctx, statements } = createMockContext();
   const storage = new VisitorConversation(ctx, {});
+  const initializedStatements = statements.length;
   assert.throws(() => storage.setMode("admin"), /invalid_mode/);
   assert.throws(() => storage.appendMessage({
     messageId: "m1", source: "operator", body: "x".repeat(4001)
   }), /invalid_message/);
   assert.throws(() => storage.markTelegramUpdateProcessed(-1), /invalid_update_id/);
   assert.throws(() => storage.setTelegramTopic("-100123", 0), /invalid_message_thread_id/);
-  assert.equal(statements.length, 6);
+  assert.equal(statements.length, initializedStatements);
 });
 
 test("SQL statements use bound parameters for visitor-controlled values", () => {
   const { ctx, statements } = createMockContext();
   const storage = new VisitorConversation(ctx, {});
+  const initializedStatements = statements.length;
   storage.ensureConversation("visitor-1", "hash-value");
-  const writes = statements.slice(6);
+  const writes = statements.slice(initializedStatements);
   assert.ok(writes.length >= 2);
   assert.ok(writes.every(item => !item.statement.includes("visitor-1")));
   assert.ok(writes.some(item => item.bindings.includes("visitor-1")));

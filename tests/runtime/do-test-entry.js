@@ -1,3 +1,4 @@
+import { DurableObject } from "cloudflare:workers";
 import {
   VisitorConversation as VisitorConversationStorage,
   SupportDirectory as SupportDirectoryStorage
@@ -26,6 +27,22 @@ async function dispatch(storage, request) {
       case "processed": result = storage.markTelegramUpdateProcessed(input.updateId); break;
       case "ticket": result = storage.issueWebSocketTicket(input.visitorId, input.tokenHash, input.ticketHash); break;
       case "consumeTicket": result = storage.consumeWebSocketTicket(input.ticketHash); break;
+      case "expiredTicket": {
+        storage.ctx.storage.sql.exec(
+          "INSERT INTO ws_tickets (ticket_hash, expires_at) VALUES (?, ?)",
+          input.ticketHash, Math.floor(Date.now() / 1000) - 1
+        );
+        result = true;
+        break;
+      }
+      case "inheritance": {
+        result = {
+          durableObject: storage instanceof DurableObject,
+          hasContext: Boolean(storage.ctx),
+          hasSql: typeof storage.ctx?.storage?.sql?.exec === "function"
+        };
+        break;
+      }
       case "operator": result = await storage.recordOperatorMessage(input.updateId, input.message); break;
       case "outboxCount": result = storage.ctx.storage.sql.exec("SELECT COUNT(*) AS count FROM telegram_outbox").toArray()[0].count; break;
       case "socketMessage": {
