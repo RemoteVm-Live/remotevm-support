@@ -1,3 +1,5 @@
+import { DurableObject } from "cloudflare:workers";
+
 const MAX_RETAINED_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 4000;
 const MAX_PROFILE_NAME_CHARS = 80;
@@ -130,8 +132,9 @@ const DIRECTORY_SCHEMA = [
   `CREATE INDEX IF NOT EXISTS idx_topic_routes_visitor ON topic_routes(visitor_id)`
 ];
 
-export class VisitorConversation {
+export class VisitorConversation extends DurableObject {
   constructor(ctx, env) {
+    super(ctx, env);
     this.ctx = ctx;
     this.env = env;
     initializeSqlite(ctx, VISITOR_SCHEMA);
@@ -326,7 +329,6 @@ export class VisitorConversation {
       `INSERT OR IGNORE INTO processed_updates (update_id, processed_at) VALUES (?, ?)`,
       updateId, nowSeconds()
     );
-    // SQLite cursor metadata may be finalized lazily; consume it before reading rowsWritten.
     rows(cursor);
     return cursor?.rowsWritten === 1;
   }
@@ -338,8 +340,9 @@ export class VisitorConversation {
   }
 }
 
-export class SupportDirectory {
+export class SupportDirectory extends DurableObject {
   constructor(ctx, env) {
+    super(ctx, env);
     this.ctx = ctx;
     this.env = env;
     initializeSqlite(ctx, DIRECTORY_SCHEMA);
