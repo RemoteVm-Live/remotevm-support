@@ -662,8 +662,21 @@ async function handleSupportHandoff(request, env) {
       messages: await session.stub.listMessages(0)
     });
   } catch (error) {
-    return json({ error: error?.message === "telegram_not_configured" ? "human_support_not_configured" : "handoff_failed" }, 503);
-  }
+      console.error("support_handoff_failed", {
+        name: error?.name || "Error",
+        message: error?.message || String(error),
+        code: typeof error?.code === "string" ? error.code : undefined
+      });
+      return json(
+        {
+          error:
+            error?.message === "telegram_not_configured"
+              ? "human_support_not_configured"
+              : "handoff_failed"
+        },
+        503
+      );
+    }
 }
 
 async function handleSupportMode(request, env) {
