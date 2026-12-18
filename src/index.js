@@ -593,8 +593,12 @@ async function ensureTelegramTopic(env, session) {
 }
 
 async function handleSupportSession(request, env) {
-  if (!consumeRateLimit("support-session:" + (request.headers.get("cf-connecting-ip") || "unknown"))) return json({ error: "rate_limited" }, 429);
-  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+  if (!consumeRateLimit("support-session:" + (request.headers.get("cf-connecting-ip") || "unknown"))) {
+    return json({ error: "rate_limited" }, 429);
+  }
+  if (request.method !== "POST") {
+    return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+  }
   const parsed = await readSupportPayload(request);
   if (parsed.error) return json({ error: parsed.error }, parsed.status);
   try {
@@ -607,7 +611,12 @@ async function handleSupportSession(request, env) {
       has_human_support: Boolean(state?.telegram_chat_id && state?.message_thread_id),
       messages: await session.stub.listMessages(0)
     });
-  } catch {
+  } catch (error) {
+    console.error("support_session_failed", {
+      name: error?.name || "Error",
+      message: error?.message || String(error),
+      code: typeof error?.code === "string" ? error.code : undefined
+    });
     return json({ error: "session_unavailable" }, 503);
   }
 }
