@@ -5,10 +5,12 @@ on:
     branches:
       - feat/human-support-telegram-websocket
       - feat/smart-support-launcher-notifications
+      - feat/support-widget-visual-preview
   pull_request:
     branches:
       - feat/human-support-telegram-websocket
       - feat/smart-support-launcher-notifications
+      - feat/support-widget-visual-preview
 
 concurrency:
   group: worker-tests-${{ github.ref }}
