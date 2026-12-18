@@ -2,88 +2,52 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+const html = await readFile(new URL("../public/preview.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/styles.css", import.meta.url), "utf8");
-const js = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
 
-test("P2 page declares Persian RTL and loads local assets", () => {
+test("visual preview is Persian RTL and reuses the production widget stylesheet", () => {
   assert.match(html, /<html lang="fa" dir="rtl">/);
   assert.match(html, /href="\/styles\.css"/);
-  assert.match(html, /src="\/app\.js" defer/);
+  assert.match(html, /پیش‌نمایش ویجت پشتیبانی RemoteVM/);
 });
 
-test("P2 chat exposes accessible input and live message region", () => {
-  assert.match(html, /aria-label="پیام‌های گفتگو" aria-live="polite"/);
-  assert.match(html, /id="message-input"[^>]*maxlength="1000"/);
-  assert.match(html, /id="send-button"[^>]*disabled/);
+test("preview includes the floating launcher and a toggleable support panel", () => {
+  assert.match(html, /id="preview-launcher"/);
+  assert.match(html, /id="preview-panel"[^>]*hidden/);
+  assert.match(html, /aria-expanded="false"/);
+  assert.match(html, /id="preview-close"/);
+  assert.match(html, /addEventListener\("click"/);
+  assert.match(html, /event\.key === "Escape"/);
 });
 
-test("P2 includes new conversation, close and reopen controls", () => {
-  assert.match(html, /id="new-chat"/);
-  assert.match(html, /id="close-chat"/);
-  assert.match(html, /id="reopen-chat"/);
-  assert.match(js, /messageList\.replaceChildren\(\)/);
+test("preview shows sample conversation and a clearly labeled sample product card", () => {
+  assert.match(html, /نمونه پیام‌های گفتگو/);
+  assert.match(html, /نمونه پاسخ/);
+  assert.match(html, /نمونه کارت محصول RemoteVM/);
+  assert.match(html, /بدون لینک خرید/);
 });
 
-test("P4 UI posts chat requests to the same-origin Worker API", () => {
-  assert.match(js, /fetch\("\/api\/chat"/);
-  assert.match(js, /method: "POST"/);
-  assert.match(js, /content-type": "application\/json"/);
-  assert.match(js, /conversationHistory\.slice\(-6\)/);
-  assert.match(js, /AbortController/);
-  assert.match(js, /addMessage\("assistant"/);
-  assert.doesNotMatch(js, /XMLHttpRequest/);
+test("all message composition and support actions are disabled in preview", () => {
+  assert.match(html, /textarea[^>]*disabled/);
+  assert.match(html, /type="button" disabled aria-label="ارسال پیام غیرفعال"/);
+  assert.match(html, /امکان ارسال پیام در پیش‌نمایش وجود ندارد/);
+  assert.match(html, /گفتگو با کارشناس[\s\S]*?disabled/);
 });
 
-test("UI retains loading, error and offline states", () => {
-  for (const state of ["loading", "streaming", "error", "offline"]) assert.ok(css.includes("data-state=" + state));
-  assert.match(js, /addEventListener\("offline"/);
-  assert.match(js, /rate_limited/);
-  assert.match(js, /service_not_configured/);
+test("preview is isolated from the Worker and live support transports", () => {
+  assert.doesNotMatch(html, /(?:src|href)="[^"]*(?:app\.js|embed\.js)/);
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]).join("\n");
+  assert.doesNotMatch(scripts, /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|postMessage|localStorage|sessionStorage|\/api\//);
 });
-test("UI renders structured product cards using safe DOM text and validated links", () => {
-  assert.match(js, /product-card-list/);
-  assert.match(js, /textContent = product\.title/);
-  assert.match(js, /noopener noreferrer/);
-  assert.match(js, /result\.products/);
+
+test("preview launcher matches the compact production launcher and mobile behavior", () => {
+  assert.match(html, /width:62px;height:62px/);
+  assert.match(html, /width:155px/);
+  assert.match(html, /250ms ease/);
+  assert.match(html, /#36b9c7/);
+  assert.match(html, /@media\(max-width:600px\)/);
+  assert.match(html, /#preview-launcher \.launcher-label\{display:none\}/);
+  assert.match(html, /prefers-reduced-motion:reduce/);
+  assert.match(css, /\.chat-panel/);
   assert.match(css, /\.product-card-list/);
-  assert.match(js, /image\.loading = "lazy"/);
-  assert.match(js, /imageUrl\.hostname === "remotevm\.ir"/);
-  assert.match(css, /\.product-card-image/);
-});
-
-
-test("human support controls and reconnecting WebSocket client are present", () => {
-  assert.match(html, /id="mode-ai"/);
-  assert.match(html, /id="mode-human"/);
-  assert.match(js, /\/api\/support\/handoff/);
-  assert.match(js, /\/api\/support\/mode/);
-  assert.match(js, /\/api\/support\/ws-ticket/);
-  assert.match(js, /new WebSocket\(url\)/);
-  assert.match(js, /has_human_support/);
-  assert.match(css, /\.mode-switch/);
-});
-
-
-test("embedded launcher is compact by default and expands accessibly on hover/focus", async () => {
-  const embed = await readFile(new URL("../public/embed.js", import.meta.url), "utf8");
-  assert.match(embed, /width: 62px; height: 62px/);
-  assert.match(embed, /width: 155px/);
-  assert.match(embed, /250ms ease/);
-  assert.match(embed, /focus-visible/);
-  assert.match(embed, /پشتیبانی/);
-  assert.match(embed, /remotevm-unread-badge/);
-});
-
-test("embedded widget stays mounted while minimized and validates operator notifications", async () => {
-  const embed = await readFile(new URL("../public/embed.js", import.meta.url), "utf8");
-  const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
-  assert.match(embed, /frame\.hidden = true/);
-  assert.doesNotMatch(embed, /frame\.remove\(\)/);
-  assert.match(embed, /event\.source !== frame\.contentWindow/);
-  assert.match(embed, /event\.origin === supportOrigin/);
-  assert.match(embed, /data\.type === "OPERATOR_MESSAGE"/);
-  assert.match(embed, /unreadSequences\.has\(data\.sequence\)/);
-  assert.match(app, /notifyParent\("OPERATOR_MESSAGE", \{ sequence \}\)/);
-  assert.match(app, /kind === "operator"/);
 });
