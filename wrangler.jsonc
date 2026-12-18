@@ -16,15 +16,16 @@
       }
     ]
   },
-  "migrations": [
-    {
-      "tag": "v1",
-      "new_sqlite_classes": [
-        "VisitorConversation",
-        "SupportDirectory"
-      ]
+  "exports": {
+    "VisitorConversation": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    },
+    "SupportDirectory": {
+      "type": "durable-object",
+      "storage": "sqlite"
     }
-  ],
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
