@@ -282,8 +282,22 @@
     }
   }
 
+let isConnectingSocket = false;
+
   async function connectHumanSocket() {
-    if (currentMode !== "human" || !supportSession || supportSocket?.readyState === WebSocket.OPEN) return;
+    if (
+      currentMode !== "human" ||
+      !supportSession ||
+      isConnectingSocket ||
+      supportSocket?.readyState === WebSocket.OPEN ||
+      supportSocket?.readyState === WebSocket.CONNECTING
+    ) {
+      return;
+    }
+
+    isConnectingSocket = true;
+    clearTimeout(reconnectTimer);
+
     try {
       const ticket = await supportApi("/api/support/ws-ticket", supportSession);
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -292,14 +306,18 @@
       url.searchParams.set("visitor_id", supportSession.visitor_id);
       url.searchParams.set("ticket", ticket.ticket);
       url.searchParams.set("after_sequence", String(lastSupportSequence));
+
       const socket = new WebSocket(url);
       supportSocket = socket;
       setState("loading", "در حال اتصال به کارشناس...");
+
       socket.addEventListener("open", () => {
         reconnectAttempt = 0;
+        isConnectingSocket = false;
         setState("idle", "اتصال به پشتیبانی انسانی برقرار شد.");
         updateComposer();
       });
+
       socket.addEventListener("message", event => {
         let payload;
         try { payload = JSON.parse(event.data); } catch { return; }
@@ -317,21 +335,37 @@
           setState("error", "ارسال پیام انجام نشد. دوباره تلاش کنید.");
         }
       });
+
       socket.addEventListener("close", () => {
         if (supportSocket === socket) supportSocket = null;
+        isConnectingSocket = false;
         updateComposer();
-        if (currentMode === "human" && navigator.onLine && reconnectAttempt < 6) {
-          const delay = Math.min(1000 * (2 ** reconnectAttempt), 15000);
-          reconnectAttempt++;
-          clearTimeout(reconnectTimer);
-          reconnectTimer = setTimeout(connectHumanSocket, delay);
-          setState("offline", "اتصال قطع شد؛ تلاش مجدد...");
+        scheduleSocketReconnect();
+      });
+
+      socket.addEventListener("error", () => {
+        isConnectingSocket = false;
+        if (reconnectAttempt >= 6) {
+          setState("offline", "ارتباط با پشتیبانی قطع است.");
         }
       });
-      socket.addEventListener("error", () => setState("offline", "ارتباط با پشتیبانی قطع است."));
     } catch {
-      setState("error", "اتصال پشتیبانی انسانی برقرار نشد.");
+      isConnectingSocket = false;
+      scheduleSocketReconnect();
     }
+  }
+
+  function scheduleSocketReconnect() {
+    if (currentMode !== "human" || !navigator.onLine) return;
+    if (reconnectAttempt >= 6) {
+      setState("offline", "ارتباط با پشتیبانی قطع است.");
+      return;
+    }
+    const delay = Math.min(1000 * (2 ** reconnectAttempt), 15000);
+    reconnectAttempt++;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(connectHumanSocket, delay);
+    setState("offline", "اتصال قطع شد؛ تلاش مجدد...");
   }
 
   function sendHumanMessage(text) {
