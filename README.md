@@ -6,9 +6,21 @@
 
 - شاخه `main`: نسخه P5 پشتیبانی هوشمند.
 - شاخه `feat/human-support-telegram-websocket`: پیاده‌سازی قابلیت پشتیبانی انسانی در حال تکمیل و بازبینی؛ این شاخه هنوز Merge یا Deploy نشده است.
-- وضعیت CI و تست‌های SQLite/Telegram را در Actions همین شاخه بررسی کنید؛ کد این شاخه را Production-ready فرض نکنید.
+- شاخه `feat/smart-support-launcher-notifications`: بهبود دکمه شناور و اعلان پیام‌های کارشناس؛ برای انتشار نیازمند بازبینی و تأیید است.
+- شاخه `feat/support-widget-visual-preview`: صفحه پیش‌نمایش ظاهری مستقل؛ برای بازبینی آماده‌سازی شده و هنوز Merge یا Deploy نشده است.
+- وضعیت CI و تست‌های SQLite/Telegram را در Actions شاخه مربوط بررسی کنید؛ کد شاخه‌های feature را Production-ready فرض نکنید.
 
-آدرس Worker منتشرشده: `https://remotevm-support.hutaraa.workers.dev` (تأیید مشاهده رابط توسط مالک). آدرس Health برای بررسی نسخه: `/api/health` که در نسخه P5 باید `stage: P5-knowledge-base` برگرداند. رابط فارسی RTL در iframe مستقل ارائه می‌شود. Loader دکمه شناور را ایجاد می‌کند و iframe فقط پس از کلیک ساخته می‌شود. صفحه `/embed-demo.html` برای آزمایش مستقل Embed است. هیچ تغییری در مخزن سایت اصلی انجام نشده است.
+آدرس Worker منتشرشده: `https://remotevm-support.hutaraa.workers.dev` (تأیید مشاهده رابط توسط مالک). آدرس Health برای بررسی نسخه: `/api/health` که در نسخه P5 باید `stage: P5-knowledge-base` برگرداند. رابط فارسی RTL در iframe مستقل ارائه می‌شود. Loader دکمه شناور را ایجاد می‌کند و iframe فقط پس از کلیک ساخته می‌شود.
+
+### پیش‌نمایش ظاهری ویجت
+
+پس از انتشار شاخه مربوط، صفحه عمومی پیش‌نمایش از مسیر زیر در دسترس خواهد بود:
+
+`https://support.remotevm.ir/preview.html`
+
+این صفحه فقط ظاهر دکمه شناور، پنجره گفتگو، نمونه پیام‌ها و نمونه کارت محصول را نمایش می‌دهد. از فایل CSS اصلی ویجت استفاده می‌کند، اما هیچ‌یک از اسکریپت‌های اجرای چت یا Embed را بارگذاری نمی‌کند؛ هیچ درخواست API، اتصال WebSocket، نشست کاربر یا ارجاع واقعی به کارشناس ایجاد نمی‌شود. کادر پیام، دکمه ارسال و کنترل‌های عملیاتی عمداً غیرفعال‌اند. برای مشاهده تعاملی، دکمه شناور را انتخاب کنید.
+
+صفحه `/embed-demo.html` همچنان صفحه فنی برای آزمایش Loader و ساخت iframe است و با پیش‌نمایش عمومی تفاوت دارد.
 
 Worker مسیر `POST /api/chat` را با اعتبارسنجی ورودی، محدودیت اندازه پیام/history، سقف خروجی ۴۰۰ توکن، timeout و مدیریت خطا ارائه می‌کند. کلید OpenRouter فقط از Secret سمت Worker خوانده می‌شود. مکالمه فقط در حافظه صفحه باقی می‌ماند.
 
@@ -34,7 +46,8 @@ npm run dev
 
 رابط محلی: `http://localhost:8787/`  
 Health endpoint: `http://localhost:8787/api/health`  
-صفحه آزمایش Embed: `http://localhost:8787/embed-demo.html`
+صفحه آزمایش Embed: `http://localhost:8787/embed-demo.html`  
+پیش‌نمایش ظاهری: `http://localhost:8787/preview.html`
 
 برای آزمایش واقعی محلی، فایل `.dev.vars` را از روی `.dev.vars.example` بساز و مقادیر زیر را فقط در فایل محلی وارد کن:
 
