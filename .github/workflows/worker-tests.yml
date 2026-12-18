@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feat/human-support-telegram-websocket
+      - feat/smart-support-launcher-notifications
   pull_request:
     branches:
       - feat/human-support-telegram-websocket
+      - feat/smart-support-launcher-notifications
 
 concurrency:
   group: worker-tests-${{ github.ref }}
