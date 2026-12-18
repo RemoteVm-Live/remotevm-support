@@ -2,7 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "remotevm-support",
   "main": "src/index.js",
-  "compatibility_date": "2026-12-16", 
+  "compatibility_date": "2026-12-16",
   "workers_dev": true,
   "durable_objects": {
     "bindings": [
@@ -16,16 +16,15 @@
       }
     ]
   },
-  "exports": {
-    "VisitorConversation": {
-      "type": "durable-object",
-      "storage": "sqlite"
-    },
-    "SupportDirectory": {
-      "type": "durable-object",
-      "storage": "sqlite"
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "VisitorConversation",
+        "SupportDirectory"
+      ]
     }
-  },
+  ],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
