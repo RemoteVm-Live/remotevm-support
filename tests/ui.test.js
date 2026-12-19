@@ -70,7 +70,10 @@ test("preview includes floating launcher and open/close support panel", () => {
   assert.match(previewHtml, /<svg class="launcher-bot"[^>]*viewBox="0 0 300 300"/);
   assert.match(previewHtml, /fill="#00bea8"/);
   assert.match(previewHtml, /previewTealLook/);
-  assert.match(previewHtml, /M4 5\\.5A2\\.5 2\\.5 0 0 1 6\\.5 3h11/);
+  assert.match(previewHtml, /class="teal-look"/);
+  assert.match(previewHtml, /class="teal-blink"/);
+  assert.match(previewHtml, /@keyframes previewTealLook/);
+  assert.match(previewHtml, /@keyframes previewTealBlink/);
   assert.doesNotMatch(previewHtml, /<circle cx="12" cy="17"|<circle cx="20" cy="17"/);
   assert.match(previewHtml, /event\.key === "Escape"/);
 });
