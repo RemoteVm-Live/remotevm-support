@@ -809,7 +809,7 @@ export default {
         service: "remotevm-support",
         stage:
           env?.APP_STAGE ||
-          (hasDurableObjects ? "human-support" : "P5-knowledge-base"),
+          (hasDurableObjects ? "support-wdget-visual-preview" : "human-support"),
         capabilities: {
           ai_chat: hasAi,
           durable_objects: hasDurableObjects,
