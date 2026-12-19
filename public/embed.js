@@ -104,15 +104,15 @@
   const launcher = document.createElement("button");
   launcher.id = "remotevm-support-launcher";
   launcher.type = "button";
-  launcher.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="30" height="30" aria-hidden="true">
+  launcher.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="36" height="36" aria-hidden="true">
   <style>
     .rvs-look { animation: rvs-look 5.5s ease-in-out infinite; will-change: transform; }
     .rvs-eye { transform-box: fill-box; transform-origin: center; animation: rvs-blink 4.3s ease-in-out infinite; will-change: transform; }
     @keyframes rvs-look {
       0%, 100% { transform: translate(0, 0); }
-      16%, 30% { transform: translate(8px, 2px); }
-      50%, 66% { transform: translate(-8px, -2px); }
-      82% { transform: translate(0, -4px); }
+      16%, 30% { transform: translate(5px, 1px); }
+      50%, 66% { transform: translate(-5px, -1px); }
+      82% { transform: translate(0, -2.5px); }
     }
     @keyframes rvs-blink {
       0%, 46%, 50%, 90%, 94%, 100% { transform: scaleY(1); }
@@ -120,10 +120,10 @@
     }
     @media (prefers-reduced-motion: reduce) { .rvs-look, .rvs-eye { animation: none; } }
   </style>
-  <rect x="46" y="46" width="108" height="108" rx="28" fill="#ff3b5c"/>
+  <rect x="4" y="4" width="112" height="112" rx="30" fill="#f93b9c"/>
   <g class="rvs-look">
-    <rect class="rvs-eye" x="76" y="85" width="15" height="30" rx="7.5" fill="#fff"/>
-    <rect class="rvs-eye" x="109" y="85" width="15" height="30" rx="7.5" fill="#fff"/>
+    <rect class="rvs-eye" x="30" y="40" width="20" height="40" rx="10" fill="#fff"/>
+    <rect class="rvs-eye" x="66" y="40" width="20" height="40" rx="10" fill="#fff"/>
   </g>
 </svg><span class="remotevm-launcher-label">پشتیبانی</span><span class="remotevm-unread-badge" aria-hidden="true" hidden>0</span>`;
   launcher.setAttribute("aria-label", "باز کردن پشتیبانی RemoteVM");
