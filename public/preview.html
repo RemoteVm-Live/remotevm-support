@@ -48,12 +48,13 @@
     .preview-screen-lines span:nth-child(3){width:58%;justify-self:center}
     .preview-device-caption{padding:13px 8px 3px;color:#8da2b8;text-align:center;font-size:9px}
     .preview-bottom{width:min(1160px,calc(100% - 48px));margin:auto;padding:17px 0 24px;border-top:1px solid rgba(164,190,222,.1);color:#637991;font-size:9px}
-    #preview-launcher{position:fixed;z-index:20;right:26px;bottom:24px;width:62px;height:62px;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:10px;overflow:visible;border:1px solid rgba(91,211,213,.75);border-radius:999px;background:linear-gradient(145deg,#174e66,#10364b 78%);color:#fff;box-shadow:0 12px 34px rgba(0,0,0,.34),0 0 0 5px rgba(67,199,203,.055);font:600 13px/1.2 Tahoma,sans-serif;cursor:pointer;transition:width 240ms ease,padding 240ms ease,gap 240ms ease,transform 240ms ease,box-shadow 240ms ease}
-    #preview-launcher:hover,#preview-launcher:focus-visible{width:154px;padding:0 18px;justify-content:flex-start;box-shadow:0 15px 38px rgba(0,0,0,.4),0 0 0 4px rgba(67,199,203,.13);transform:translateY(-2px)}
-    #preview-launcher:focus-visible{outline:2px solid #8ce9e4;outline-offset:4px}
-    #preview-launcher svg{width:25px;height:25px;flex:0 0 25px;display:block;fill:none;stroke:#e7fbff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-    #preview-launcher .launcher-label{max-width:0;overflow:hidden;opacity:0;white-space:nowrap;transform:translateX(5px);transition:max-width 240ms ease,opacity 180ms ease,transform 240ms ease}
-    #preview-launcher:hover .launcher-label,#preview-launcher:focus-visible .launcher-label{max-width:80px;opacity:1;transform:translateX(0)}
+    #preview-launcher{position:fixed;z-index:20;right:26px;bottom:24px;width:62px;height:62px;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:0;overflow:visible;border:1px solid #36b9c7;border-radius:999px;background:linear-gradient(145deg,#164c64,#123b52 72%);color:#fff;box-shadow:0 9px 28px rgba(7,28,43,.3),0 0 0 1px rgba(54,185,199,.08);font:600 13px/1.2 Tahoma,sans-serif;cursor:pointer;transition:width 250ms ease,padding 250ms ease,transform 250ms ease,box-shadow 250ms ease,background 250ms ease}
+    #preview-launcher:hover,#preview-launcher:focus-visible{width:155px;padding:0 18px;justify-content:flex-start;box-shadow:0 13px 34px rgba(7,28,43,.36),0 0 0 3px rgba(54,185,199,.13);transform:translateY(-2px);background:linear-gradient(145deg,#19566e,#123b52 78%)}
+    #preview-launcher:focus-visible{outline:3px solid #71e3e0;outline-offset:4px}
+    #preview-launcher .launcher-bot{position:absolute;top:50%;left:50%;width:36px;height:36px;display:block;transform:translate(-50%,-50%);pointer-events:none}
+    #preview-launcher:hover .launcher-bot,#preview-launcher:focus-visible .launcher-bot{left:auto;right:18px;transform:translateY(-50%)}
+    #preview-launcher .launcher-label{position:absolute;top:50%;right:58px;max-width:0;overflow:hidden;opacity:0;white-space:nowrap;text-align:right;transform:translateY(calc(-50% + 5px));transition:max-width 250ms ease,opacity 180ms ease,transform 250ms ease}
+    #preview-launcher:hover .launcher-label,#preview-launcher:focus-visible .launcher-label{max-width:80px;opacity:1;transform:translateY(-50%)}
     .preview-badge{position:absolute;top:-4px;left:-4px;min-width:19px;height:19px;padding:0 4px;display:grid;place-items:center;border:2px solid #0b1524;border-radius:99px;background:#d66b78;color:white;font:700 9px/1 Tahoma,sans-serif}
     .preview-badge[hidden]{display:none}
     #preview-panel{position:fixed;z-index:19;right:26px;bottom:101px;width:min(430px,calc(100vw - 32px));height:min(690px,calc(100dvh - 124px));overflow:hidden;border:1px solid rgba(126,171,197,.28);border-radius:21px;background:#0b1220;box-shadow:0 25px 80px rgba(0,0,0,.48);animation:preview-enter .2s ease-out}
@@ -90,14 +91,15 @@
       .preview-topbar{height:64px}.preview-top-meta{font-size:9px}
       .preview-main{padding:42px 0 70px}.preview-copy h1{font-size:36px}.preview-lead{font-size:12px}
       .preview-showcase{min-height:300px}.preview-device{max-width:360px}.preview-device-screen{min-height:235px}
-      #preview-launcher{right:16px;bottom:16px;width:60px;height:60px}
-      #preview-launcher:hover,#preview-launcher:focus-visible{width:60px;padding:0;justify-content:center;transform:none}
+      #preview-launcher{right:16px;bottom:16px;width:62px;height:62px}
+      #preview-launcher:hover,#preview-launcher:focus-visible{width:62px;padding:0;justify-content:center;transform:none}
+      #preview-launcher .launcher-bot,#preview-launcher:hover .launcher-bot,#preview-launcher:focus-visible .launcher-bot{left:50%;right:auto;transform:translate(-50%,-50%)}
       #preview-launcher .launcher-label{display:none}
       #preview-panel{inset:0;width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}
       #preview-panel .chat-header{min-height:68px;padding:11px 13px}
       #preview-panel .chat-content{padding:14px 13px 10px}
     }
-    @media(prefers-reduced-motion:reduce){#preview-launcher,#preview-launcher .launcher-label,#preview-panel{transition:none;animation:none}}
+    @media(prefers-reduced-motion:reduce){#preview-launcher,#preview-launcher .launcher-label,#preview-panel{transition:none;animation:none}#preview-launcher .teal-look,#preview-launcher .teal-blink{animation:none}}
   </style>
 </head>
 <body class="preview-page">
@@ -180,7 +182,16 @@
   </section>
 
   <button id="preview-launcher" type="button" aria-label="باز کردن پیش‌نمایش پشتیبانی RemoteVM" aria-haspopup="dialog" aria-expanded="false" aria-controls="preview-panel">
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.6A2.5 2.5 0 0 1 4 13.5z"/></svg>
+    <svg class="launcher-bot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="36" height="36" aria-hidden="true" focusable="false">
+      <style>
+        .launcher-bot .teal-look{animation:previewTealLook 4.4s ease-in-out infinite}
+        .launcher-bot .teal-blink{animation:previewTealBlink 3.9s ease-in-out infinite}
+        @keyframes previewTealLook{0%,100%{transform:translate(0,0)}25%{transform:translate(5px,3px)}50%{transform:translate(-4px,-4px)}75%{transform:translate(3px,5px)}}
+        @keyframes previewTealBlink{0%,43%,47%,91%,100%{transform:scaleY(1)}45%,93%{transform:scaleY(.08)}}
+      </style>
+      <rect x="32" y="40" width="236" height="220" rx="78" ry="78" fill="#00bea8"/>
+      <g transform="translate(150 150)"><g class="teal-look"><g class="teal-blink" style="transform-origin:0 0"><rect x="-42" y="-42" width="28" height="84" rx="14" fill="#000"/><rect x="14" y="-42" width="28" height="84" rx="14" fill="#000"/></g></g></g>
+    </svg>
     <span class="launcher-label">پشتیبانی</span>
     <span class="preview-badge" id="preview-badge" aria-label="دو پیام نمونه">۲</span>
   </button>
@@ -197,6 +208,10 @@
         launcher.setAttribute("aria-expanded", String(open));
         launcher.setAttribute("aria-label", open ? "بستن پیش‌نمایش پشتیبانی RemoteVM" : "باز کردن پیش‌نمایش پشتیبانی RemoteVM");
         badge.hidden = open;
+        const currentIcon = launcher.querySelector("svg");
+        currentIcon.outerHTML = open
+          ? '<svg class="launcher-bot" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="m8 8 16 16M24 8 8 24" fill="none" stroke="#e9fbff" stroke-width="2.5" stroke-linecap="round"/></svg>'
+          : "    <svg class=\"launcher-bot\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 300\" width=\"36\" height=\"36\" aria-hidden=\"true\" focusable=\"false\">\n      <style>\n        .launcher-bot .teal-look{animation:previewTealLook 4.4s ease-in-out infinite}\n        .launcher-bot .teal-blink{animation:previewTealBlink 3.9s ease-in-out infinite}\n        @keyframes previewTealLook{0%,100%{transform:translate(0,0)}25%{transform:translate(5px,3px)}50%{transform:translate(-4px,-4px)}75%{transform:translate(3px,5px)}}\n        @keyframes previewTealBlink{0%,43%,47%,91%,100%{transform:scaleY(1)}45%,93%{transform:scaleY(.08)}}\n      </style>\n      <rect x=\"32\" y=\"40\" width=\"236\" height=\"220\" rx=\"78\" ry=\"78\" fill=\"#00bea8\"/>\n      <g transform=\"translate(150 150)\"><g class=\"teal-look\"><g class=\"teal-blink\" style=\"transform-origin:0 0\"><rect x=\"-42\" y=\"-42\" width=\"28\" height=\"84\" rx=\"14\" fill=\"#000\"/><rect x=\"14\" y=\"-42\" width=\"28\" height=\"84\" rx=\"14\" fill=\"#000\"/></g></g></g>\n    </svg>\n    <span class=\"launcher-label\">پشتیبانی</span>";
         if (open) close.focus();
         else launcher.focus();
       }
