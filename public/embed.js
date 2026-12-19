@@ -36,7 +36,7 @@
     #remotevm-support-launcher {
       position: fixed; z-index: 2147483000; right: 24px; bottom: 24px;
       width: 62px; height: 62px; padding: 0; display: inline-flex;
-      align-items: center; justify-content: center; gap: 10px; overflow: visible;
+      align-items: center; justify-content: center; gap: 0; overflow: visible;
       border: 1px solid #36b9c7; border-radius: 999px;
       background: linear-gradient(145deg, #164c64, #123b52 72%);
       color: #fff; box-shadow: 0 9px 28px rgba(7, 28, 43, .3), 0 0 0 1px rgba(54,185,199,.08);
@@ -45,19 +45,29 @@
         transform 250ms ease, box-shadow 250ms ease, background 250ms ease;
     }
     #remotevm-support-launcher:hover, #remotevm-support-launcher:focus-visible {
-      width: 155px; padding: 0 18px; justify-content: flex-start;
+      width: 155px; padding: 0 18px; justify-content: flex-start; gap: 0;
       box-shadow: 0 13px 34px rgba(7, 28, 43, .36), 0 0 0 3px rgba(54,185,199,.13);
       transform: translateY(-2px); background: linear-gradient(145deg, #19566e, #123b52 78%);
     }
     #remotevm-support-launcher:focus-visible { outline: 3px solid #71e3e0; outline-offset: 4px; }
-    #remotevm-support-launcher svg { width: 30px; height: 30px; flex: 0 0 30px; display:block; }
+    #remotevm-support-launcher > svg {
+      position: absolute; top: 50%; left: 50%; right: auto;
+      width: 36px; height: 36px; display: block; flex: none;
+      transform: translate(-50%, -50%); pointer-events: none;
+    }
+    #remotevm-support-launcher:hover > svg,
+    #remotevm-support-launcher:focus-visible > svg {
+      left: auto; right: 18px; transform: translateY(-50%);
+    }
     #remotevm-support-launcher .remotevm-launcher-label {
-      max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap;
-      transform: translateX(5px); transition: max-width 250ms ease, opacity 180ms ease, transform 250ms ease;
+      position: absolute; top: 50%; right: 58px; max-width: 0;
+      overflow: hidden; opacity: 0; white-space: nowrap; text-align: right;
+      transform: translateY(calc(-50% + 5px));
+      transition: max-width 250ms ease, opacity 180ms ease, transform 250ms ease;
     }
     #remotevm-support-launcher:hover .remotevm-launcher-label,
     #remotevm-support-launcher:focus-visible .remotevm-launcher-label {
-      max-width: 80px; opacity: 1; transform: translateX(0);
+      max-width: 80px; opacity: 1; transform: translateY(-50%);
     }
     #remotevm-support-launcher .remotevm-unread-badge {
       position: absolute; top: -5px; left: -5px; min-width: 21px; height: 21px;
@@ -88,7 +98,11 @@
     @media (max-width: 600px) {
       #remotevm-support-launcher { right: 16px; bottom: 16px; width: 62px; height: 62px; }
       #remotevm-support-launcher:hover, #remotevm-support-launcher:focus-visible {
-        width: 62px; padding: 0; justify-content: center; transform: none;
+        width: 62px; padding: 0; justify-content: center; gap: 0; transform: none;
+      }
+      #remotevm-support-launcher:hover > svg,
+      #remotevm-support-launcher:focus-visible > svg {
+        left: 50%; right: auto; transform: translate(-50%, -50%);
       }
       #remotevm-support-launcher .remotevm-launcher-label { display:none; }
       #remotevm-support-frame { inset: 0; width: 100%; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
@@ -97,6 +111,8 @@
     @media (prefers-reduced-motion: reduce) {
       #remotevm-support-launcher, #remotevm-support-launcher .remotevm-launcher-label,
       #remotevm-support-frame, #remotevm-support-toast { transition: none; animation: none; }
+      #remotevm-support-launcher .remotevm-bot-icon .teal-look,
+      #remotevm-support-launcher .remotevm-bot-icon .teal-blink { animation: none; }
     }
   `;
   document.head.append(style);
@@ -104,14 +120,36 @@
   const launcher = document.createElement("button");
   launcher.id = "remotevm-support-launcher";
   launcher.type = "button";
-  launcher.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-    <path d="M16 3.5v3M13.5 3.5h5" fill="none" stroke="#7ce4e1" stroke-width="1.8" stroke-linecap="round"/>
-    <rect x="5" y="8" width="22" height="19" rx="7" fill="#e9fbff" stroke="#79d9e1" stroke-width="1.4"/>
-    <path d="M5 15h-1a2 2 0 0 0 0 4h1m22-4h1a2 2 0 0 1 0 4h-1" fill="none" stroke="#7ce4e1" stroke-width="1.8"/>
-    <circle cx="12" cy="17" r="2" fill="#123b52"/><circle cx="20" cy="17" r="2" fill="#123b52"/>
-    <path d="M12 22c2.2 1.8 5.8 1.8 8 0" fill="none" stroke="#1596a8" stroke-width="1.7" stroke-linecap="round"/>
-    <circle cx="16" cy="5" r="1.4" fill="#36b9c7"/>
-  </svg><span class="remotevm-launcher-label">پشتیبانی</span><span class="remotevm-unread-badge" aria-hidden="true" hidden>0</span>`;
+  const launcherBotSvg = `<svg class="remotevm-bot-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="36" height="36" aria-hidden="true" focusable="false">
+    <style>
+      .remotevm-bot-icon .teal-look {
+        animation: remotevmTealLook 4.4s ease-in-out infinite;
+      }
+      .remotevm-bot-icon .teal-blink {
+        animation: remotevmTealBlink 3.9s ease-in-out infinite;
+      }
+      @keyframes remotevmTealLook {
+        0%, 100% { transform: translate(0px, 0px); }
+        25% { transform: translate(5px, 3px); }
+        50% { transform: translate(-4px, -4px); }
+        75% { transform: translate(3px, 5px); }
+      }
+      @keyframes remotevmTealBlink {
+        0%, 43%, 47%, 91%, 100% { transform: scaleY(1); }
+        45%, 93% { transform: scaleY(0.08); }
+      }
+    </style>
+    <rect x="32" y="40" width="236" height="220" rx="78" ry="78" fill="#00bea8"/>
+    <g transform="translate(150, 150)">
+      <g class="teal-look">
+        <g class="teal-blink" style="transform-origin: 0 0;">
+          <rect x="-42" y="-42" width="28" height="84" rx="14" fill="#000000"/>
+          <rect x="14" y="-42" width="28" height="84" rx="14" fill="#000000"/>
+        </g>
+      </g>
+    </g>
+  </svg>`;
+  launcher.innerHTML = `${launcherBotSvg}<span class="remotevm-launcher-label">پشتیبانی</span><span class="remotevm-unread-badge" aria-hidden="true" hidden>0</span>`;
   launcher.setAttribute("aria-label", "باز کردن پشتیبانی RemoteVM");
   launcher.setAttribute("aria-haspopup", "dialog");
   launcher.setAttribute("aria-expanded", "false");
@@ -129,10 +167,10 @@
     isOpen = open;
     launcher.setAttribute("aria-expanded", String(open));
     launcherLabel.textContent = open ? "بستن گفتگو" : "پشتیبانی";
-    const svg = launcher.querySelector("svg");
-    svg.innerHTML = open
-      ? '<path d="m8 8 16 16M24 8 8 24" fill="none" stroke="#e9fbff" stroke-width="2.5" stroke-linecap="round"/>'
-      : '<path d="M16 3.5v3M13.5 3.5h5" fill="none" stroke="#7ce4e1" stroke-width="1.8" stroke-linecap="round"/><rect x="5" y="8" width="22" height="19" rx="7" fill="#e9fbff" stroke="#79d9e1" stroke-width="1.4"/><path d="M5 15h-1a2 2 0 0 0 0 4h1m22-4h1a2 2 0 0 1 0 4h-1" fill="none" stroke="#7ce4e1" stroke-width="1.8"/><circle cx="12" cy="17" r="2" fill="#123b52"/><circle cx="20" cy="17" r="2" fill="#123b52"/><path d="M12 22c2.2 1.8 5.8 1.8 8 0" fill="none" stroke="#1596a8" stroke-width="1.7" stroke-linecap="round"/><circle cx="16" cy="5" r="1.4" fill="#36b9c7"/>';
+    const currentIcon = launcher.querySelector("svg");
+    currentIcon.outerHTML = open
+      ? '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="m8 8 16 16M24 8 8 24" fill="none" stroke="#e9fbff" stroke-width="2.5" stroke-linecap="round"/></svg>'
+      : launcherBotSvg;
     updateUnreadBadge();
   }
 
