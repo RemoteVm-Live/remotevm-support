@@ -50,7 +50,7 @@
       transform: translateY(-2px); background: linear-gradient(145deg, #19566e, #123b52 78%);
     }
     #remotevm-support-launcher:focus-visible { outline: 3px solid #71e3e0; outline-offset: 4px; }
-    #remotevm-support-launcher svg { width: 30px; height: 30px; flex: 0 0 30px; display:block; }
+    #remotevm-support-launcher svg { width: 34px; height: 34px; flex: 0 0 34px; display: block; }
     #remotevm-support-launcher .remotevm-launcher-label {
       max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap;
       transform: translateX(5px); transition: max-width 250ms ease, opacity 180ms ease, transform 250ms ease;
@@ -66,6 +66,22 @@
       font: 700 10px/1 Tahoma, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,.25);
     }
     #remotevm-support-launcher .remotevm-unread-badge[hidden] { display:none; }
+
+    /* Avatar animations (shared, injected once) */
+    .rvs-look { animation: rvs-look 5.5s ease-in-out infinite; will-change: transform; }
+    .rvs-eye  { transform-box: fill-box; transform-origin: center;
+                animation: rvs-blink 4.3s ease-in-out infinite; will-change: transform; }
+    @keyframes rvs-look {
+      0%, 100% { transform: translate(0, 0); }
+      16%, 30% { transform: translate(5px, 1px); }
+      50%, 66% { transform: translate(-5px, -1px); }
+      82%      { transform: translate(0, -2.5px); }
+    }
+    @keyframes rvs-blink {
+      0%, 46%, 50%, 90%, 94%, 100% { transform: scaleY(1); }
+      48%, 92%                     { transform: scaleY(0.08); }
+    }
+
     #remotevm-support-frame {
       position: fixed; z-index: 2147483001; right: 24px; bottom: 100px;
       width: min(420px, calc(100vw - 32px)); height: min(680px, calc(100dvh - 124px));
@@ -96,36 +112,28 @@
     }
     @media (prefers-reduced-motion: reduce) {
       #remotevm-support-launcher, #remotevm-support-launcher .remotevm-launcher-label,
-      #remotevm-support-frame, #remotevm-support-toast { transition: none; animation: none; }
+      #remotevm-support-frame, #remotevm-support-toast,
+      .rvs-look, .rvs-eye { transition: none; animation: none; }
     }
   `;
   document.head.append(style);
 
+  const AVATAR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="34" height="34" aria-hidden="true">
+    <rect x="4" y="4" width="112" height="112" rx="30" fill="#f93b9c"/>
+    <g class="rvs-look">
+      <rect class="rvs-eye" x="30" y="40" width="20" height="40" rx="10" fill="#fff"/>
+      <rect class="rvs-eye" x="66" y="40" width="20" height="40" rx="10" fill="#fff"/>
+    </g>
+  </svg>`;
+
+  const CLOSE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
+    <path d="m8 8 16 16M24 8 8 24" fill="none" stroke="#e9fbff" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>`;
+
   const launcher = document.createElement("button");
   launcher.id = "remotevm-support-launcher";
   launcher.type = "button";
-  launcher.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="36" height="36" aria-hidden="true">
-  <style>
-    .rvs-look { animation: rvs-look 5.5s ease-in-out infinite; will-change: transform; }
-    .rvs-eye { transform-box: fill-box; transform-origin: center; animation: rvs-blink 4.3s ease-in-out infinite; will-change: transform; }
-    @keyframes rvs-look {
-      0%, 100% { transform: translate(0, 0); }
-      16%, 30% { transform: translate(5px, 1px); }
-      50%, 66% { transform: translate(-5px, -1px); }
-      82% { transform: translate(0, -2.5px); }
-    }
-    @keyframes rvs-blink {
-      0%, 46%, 50%, 90%, 94%, 100% { transform: scaleY(1); }
-      48%, 92% { transform: scaleY(0.08); }
-    }
-    @media (prefers-reduced-motion: reduce) { .rvs-look, .rvs-eye { animation: none; } }
-  </style>
-  <rect x="4" y="4" width="112" height="112" rx="30" fill="#f93b9c"/>
-  <g class="rvs-look">
-    <rect class="rvs-eye" x="30" y="40" width="20" height="40" rx="10" fill="#fff"/>
-    <rect class="rvs-eye" x="66" y="40" width="20" height="40" rx="10" fill="#fff"/>
-  </g>
-</svg><span class="remotevm-launcher-label">پشتیبانی</span><span class="remotevm-unread-badge" aria-hidden="true" hidden>0</span>`;
+  launcher.innerHTML = `${AVATAR_SVG}<span class="remotevm-launcher-label">پشتیبانی</span><span class="remotevm-unread-badge" aria-hidden="true" hidden>0</span>`;
   launcher.setAttribute("aria-label", "باز کردن پشتیبانی RemoteVM");
   launcher.setAttribute("aria-haspopup", "dialog");
   launcher.setAttribute("aria-expanded", "false");
@@ -144,9 +152,9 @@
     launcher.setAttribute("aria-expanded", String(open));
     launcherLabel.textContent = open ? "بستن گفتگو" : "پشتیبانی";
     const svg = launcher.querySelector("svg");
-    svg.innerHTML = open
-      ? '<path d="m8 8 16 16M24 8 8 24" fill="none" stroke="#e9fbff" stroke-width="2.5" stroke-linecap="round"/>'
-      : '<path d="M16 3.5v3M13.5 3.5h5" fill="none" stroke="#7ce4e1" stroke-width="1.8" stroke-linecap="round"/><rect x="5" y="8" width="22" height="19" rx="7" fill="#e9fbff" stroke="#79d9e1" stroke-width="1.4"/><path d="M5 15h-1a2 2 0 0 0 0 4h1m22-4h1a2 2 0 0 1 0 4h-1" fill="none" stroke="#7ce4e1" stroke-width="1.8"/><circle cx="12" cy="17" r="2" fill="#123b52"/><circle cx="20" cy="17" r="2" fill="#123b52"/><path d="M12 22c2.2 1.8 5.8 1.8 8 0" fill="none" stroke="#1596a8" stroke-width="1.7" stroke-linecap="round"/><circle cx="16" cy="5" r="1.4" fill="#36b9c7"/>';
+    if (svg) {
+      svg.outerHTML = open ? CLOSE_SVG : AVATAR_SVG;
+    }
     updateUnreadBadge();
   }
 
@@ -189,7 +197,7 @@
       frame.hidden = false;
       setLauncherOpen(true);
       clearUnread();
-      frame.focus();
+      frame.contentWindow?.focus();
       return;
     }
     frame = document.createElement("iframe");
@@ -203,7 +211,7 @@
     frame.setAttribute("allow", "");
     frame.src = supportOrigin + "/?embed=1&parentOrigin=" + encodeURIComponent(parentOrigin);
     frame.addEventListener("load", () => {
-      if (frame && isOpen) frame.focus();
+      if (frame && isOpen) frame.contentWindow?.focus();
     }, { once: true });
     document.body.append(frame);
     setLauncherOpen(true);
