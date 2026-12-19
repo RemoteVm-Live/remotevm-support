@@ -104,14 +104,28 @@
   const launcher = document.createElement("button");
   launcher.id = "remotevm-support-launcher";
   launcher.type = "button";
-  launcher.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-    <path d="M16 3.5v3M13.5 3.5h5" fill="none" stroke="#7ce4e1" stroke-width="1.8" stroke-linecap="round"/>
-    <rect x="5" y="8" width="22" height="19" rx="7" fill="#e9fbff" stroke="#79d9e1" stroke-width="1.4"/>
-    <path d="M5 15h-1a2 2 0 0 0 0 4h1m22-4h1a2 2 0 0 1 0 4h-1" fill="none" stroke="#7ce4e1" stroke-width="1.8"/>
-    <circle cx="12" cy="17" r="2" fill="#123b52"/><circle cx="20" cy="17" r="2" fill="#123b52"/>
-    <path d="M12 22c2.2 1.8 5.8 1.8 8 0" fill="none" stroke="#1596a8" stroke-width="1.7" stroke-linecap="round"/>
-    <circle cx="16" cy="5" r="1.4" fill="#36b9c7"/>
-  </svg><span class="remotevm-launcher-label">پشتیبانی</span><span class="remotevm-unread-badge" aria-hidden="true" hidden>0</span>`;
+  launcher.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="30" height="30" aria-hidden="true">
+  <style>
+    .rvs-look { animation: rvs-look 5.5s ease-in-out infinite; will-change: transform; }
+    .rvs-eye { transform-box: fill-box; transform-origin: center; animation: rvs-blink 4.3s ease-in-out infinite; will-change: transform; }
+    @keyframes rvs-look {
+      0%, 100% { transform: translate(0, 0); }
+      16%, 30% { transform: translate(8px, 2px); }
+      50%, 66% { transform: translate(-8px, -2px); }
+      82% { transform: translate(0, -4px); }
+    }
+    @keyframes rvs-blink {
+      0%, 46%, 50%, 90%, 94%, 100% { transform: scaleY(1); }
+      48%, 92% { transform: scaleY(0.08); }
+    }
+    @media (prefers-reduced-motion: reduce) { .rvs-look, .rvs-eye { animation: none; } }
+  </style>
+  <rect x="46" y="46" width="108" height="108" rx="28" fill="#ff3b5c"/>
+  <g class="rvs-look">
+    <rect class="rvs-eye" x="76" y="85" width="15" height="30" rx="7.5" fill="#fff"/>
+    <rect class="rvs-eye" x="109" y="85" width="15" height="30" rx="7.5" fill="#fff"/>
+  </g>
+</svg><span class="remotevm-launcher-label">پشتیبانی</span><span class="remotevm-unread-badge" aria-hidden="true" hidden>0</span>`;
   launcher.setAttribute("aria-label", "باز کردن پشتیبانی RemoteVM");
   launcher.setAttribute("aria-haspopup", "dialog");
   launcher.setAttribute("aria-expanded", "false");
