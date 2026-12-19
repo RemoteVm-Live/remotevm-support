@@ -8,6 +8,18 @@
 
 آدرس Worker منتشرشده: `https://remotevm-support.hutaraa.workers.dev` (تأیید مشاهده رابط توسط مالک). آدرس Health برای بررسی نسخه: `/api/health` که در نسخه P5 باید `stage: P5-knowledge-base` برگرداند. رابط فارسی RTL در iframe مستقل ارائه می‌شود. Loader دکمه شناور را ایجاد می‌کند و iframe فقط پس از کلیک ساخته می‌شود. صفحه `/embed-demo.html` برای آزمایش مستقل Embed است. هیچ تغییری در مخزن سایت اصلی انجام نشده است.
 
+### پیش‌نمایش ظاهری برای GitHub Pages
+
+صفحه پیش‌نمایش مستقل این مخزن در مسیر زیر قرار دارد:
+
+`https://remotevm-live.github.io/remotevm-support/public/preview.html`
+
+GitHub Pages این مخزن از ریشه Repository سرو می‌شود؛ بنابراین فایل Preview از مسیر نسبی `./styles.css` برای بارگذاری `public/styles.css` استفاده می‌کند. از `/styles.css` استفاده نکنید، چون به ریشه دامنه GitHub Pages اشاره می‌کند و از پیشوند `/remotevm-support/` عبور می‌کند.
+
+این صفحه فقط ظاهر دکمه شناور، پنجره گفتگو، نمونه پیام‌ها و نمونه کارت محصول را نمایش می‌دهد. هیچ اسکریپت چت یا Embed، درخواست API، WebSocket، نشست کاربر یا ارجاع واقعی به کارشناس در آن فعال نیست. کادر پیام و کنترل‌های عملیاتی عمداً غیرفعال‌اند. این پیش‌نمایش برای بازبینی در مخزن منبع است و انتشار Worker یا مخزن فورک عملیاتی را انجام نمی‌دهد.
+
+صفحه `/embed-demo.html` همچنان صفحه فنی برای آزمایش Loader و ساخت iframe است و با پیش‌نمایش عمومی تفاوت دارد.
+
 Worker مسیر `POST /api/chat` را با اعتبارسنجی ورودی، محدودیت اندازه پیام/history، سقف خروجی ۴۰۰ توکن، timeout و مدیریت خطا ارائه می‌کند. کلید OpenRouter فقط از Secret سمت Worker خوانده می‌شود. مکالمه فقط در حافظه صفحه باقی می‌ماند.
 
 **محدودیت مهم:** rate limit فعلی فقط best-effort و در حافظه هر Worker isolate است؛ سهمیه سراسری یا کنترل هزینه قطعی نیست و برای Production کافی محسوب نمی‌شود. قبل از انتشار باید لایه هماهنگ و budget واقعی تعیین شود.
@@ -30,7 +42,8 @@ npm run dev
 
 رابط محلی: `http://localhost:8787/`  
 Health endpoint: `http://localhost:8787/api/health`  
-صفحه آزمایش Embed: `http://localhost:8787/embed-demo.html`
+صفحه آزمایش Embed: `http://localhost:8787/embed-demo.html`  
+پیش‌نمایش ظاهری در Wrangler: `http://localhost:8787/preview.html`
 
 برای آزمایش واقعی محلی، فایل `.dev.vars` را از روی `.dev.vars.example` بساز و مقادیر زیر را فقط در فایل محلی وارد کن:
 
