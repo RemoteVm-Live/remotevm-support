@@ -75,7 +75,7 @@ test("preview includes floating launcher and open/close support panel", () => {
 test("preview shows sample conversation and product card", () => {
   assert.match(previewHtml, /نمونه پیام‌های گفتگو/);
   assert.match(previewHtml, /پاسخ نمونه/);
-  assert.match(previewHtml, /نمونه کارت محصول RemoteVM/);
+  assert.match(previewHtml, /کارت نمونه محصول RemoteVM/);
   assert.match(previewHtml, /بدون لینک خرید/);
 });
 
