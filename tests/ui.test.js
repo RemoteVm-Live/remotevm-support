@@ -51,3 +51,16 @@ test("UI renders structured product cards using safe DOM text and validated link
   assert.match(js, /imageUrl\.hostname === "remotevm\.ir"/);
   assert.match(css, /\.product-card-image/);
 });
+
+
+const embed = await readFile(new URL("../public/embed.js", import.meta.url), "utf8");
+
+test("floating support launcher uses compact icon-first teal bot UI", () => {
+  assert.match(embed, /width: 62px; height: 62px/);
+  assert.match(embed, /width: 155px/);
+  assert.match(embed, /remotevm-bot-icon/);
+  assert.match(embed, /remotevm-launcher-label/);
+  assert.match(embed, /remotevm-unread-badge/);
+  assert.match(embed, /prefers-reduced-motion: reduce/);
+  assert.match(embed, /@media \(max-width: 600px\)/);
+});
