@@ -2,7 +2,7 @@
   "use strict";
 
   const panel = document.getElementById("chat-panel");
-  const closedPanel = document.getElementById("closed-panel");
+  const closedPanel = document.getElementById("closed-panel"); 
   const welcome = document.getElementById("welcome");
   const messageList = document.getElementById("message-list");
   const composer = document.getElementById("composer");
