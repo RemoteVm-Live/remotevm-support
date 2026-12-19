@@ -90,46 +90,54 @@ test("embedded widget stays mounted while minimized and validates operator notif
 
 const previewHtml = await readFile(new URL("../public/preview.html", import.meta.url), "utf8");
 
-test("visual preview is Persian RTL and reuses the production widget stylesheet", () => {
+test("GitHub Pages and Worker preview use repository-relative stylesheet assets", () => {
   assert.match(previewHtml, /<html lang="fa" dir="rtl">/);
-  assert.match(previewHtml, /href="\/styles\.css"/);
-  assert.match(previewHtml, /پیش‌نمایش ویجت پشتیبانی RemoteVM/);
+  assert.match(previewHtml, /href="\.\/styles\.css"/);
+  assert.doesNotMatch(previewHtml, /href="\/styles\.css"/);
+  const pagesStylesheet = new URL("./styles.css", "https://remotevm-live.github.io/remotevm-support/public/preview.html");
+  const workerStylesheet = new URL("./styles.css", "https://support.remotevm.ir/preview.html");
+  assert.equal(pagesStylesheet.pathname, "/remotevm-support/public/styles.css");
+  assert.equal(workerStylesheet.pathname, "/styles.css");
+  assert.match(previewHtml, /REMOTEVM · SUPPORT EXPERIENCE/);
 });
 
-test("preview includes the floating launcher and a toggleable support panel", () => {
+test("preview includes the floating teal bot launcher and accessible support panel", () => {
   assert.match(previewHtml, /id="preview-launcher"/);
   assert.match(previewHtml, /id="preview-panel"[^>]*hidden/);
   assert.match(previewHtml, /aria-expanded="false"/);
   assert.match(previewHtml, /id="preview-close"/);
-  assert.match(previewHtml, /addEventListener\("click"/);
+  assert.match(previewHtml, /<svg class="launcher-bot"[^>]*viewBox="0 0 300 300"/);
+  assert.match(previewHtml, /fill="#00bea8"/);
+  assert.match(previewHtml, /previewTealLook/);
+  assert.match(previewHtml, /class="teal-look"/);
+  assert.match(previewHtml, /class="teal-blink"/);
   assert.match(previewHtml, /event\.key === "Escape"/);
 });
 
-test("preview shows sample conversation and a clearly labeled sample product card", () => {
+test("preview presents sample conversation and a clearly labeled sample product", () => {
   assert.match(previewHtml, /نمونه پیام‌های گفتگو/);
-  assert.match(previewHtml, /نمونه پاسخ/);
-  assert.match(previewHtml, /نمونه کارت محصول RemoteVM/);
+  assert.match(previewHtml, /پاسخ نمونه/);
+  assert.match(previewHtml, /کارت نمونه محصول RemoteVM/);
   assert.match(previewHtml, /بدون لینک خرید/);
 });
 
-test("all message composition and support actions are disabled in preview", () => {
+test("preview disables message composition and all real support actions", () => {
   assert.match(previewHtml, /textarea[^>]*disabled/);
   assert.match(previewHtml, /type="button" disabled aria-label="ارسال پیام غیرفعال"/);
   assert.match(previewHtml, /امکان ارسال پیام در پیش‌نمایش وجود ندارد/);
   assert.match(previewHtml, /گفتگو با کارشناس[\s\S]*?disabled/);
 });
 
-test("preview is isolated from the Worker and live support transports", () => {
+test("preview is isolated from live Worker and support transports", () => {
   assert.doesNotMatch(previewHtml, /(?:src|href)="[^"]*(?:app\.js|embed\.js)/);
   const scripts = [...previewHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]).join("\n");
   assert.doesNotMatch(scripts, /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|postMessage|localStorage|sessionStorage|\/api\//);
 });
 
-test("preview launcher matches the compact production launcher and mobile behavior", () => {
+test("preview launcher is responsive, compact by default and respects reduced motion", () => {
   assert.match(previewHtml, /width:62px;height:62px/);
   assert.match(previewHtml, /width:155px/);
   assert.match(previewHtml, /250ms ease/);
-  assert.match(previewHtml, /#36b9c7/);
   assert.match(previewHtml, /@media\(max-width:600px\)/);
   assert.match(previewHtml, /#preview-launcher \.launcher-label\{display:none\}/);
   assert.match(previewHtml, /prefers-reduced-motion:reduce/);
