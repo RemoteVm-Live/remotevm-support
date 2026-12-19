@@ -66,13 +66,13 @@ test("preview includes floating launcher and open/close support panel", () => {
   assert.match(previewHtml, /id="preview-launcher"/);
   assert.match(previewHtml, /id="preview-panel"[^>]*hidden/);
   assert.match(previewHtml, /aria-expanded="false"/);
-  assert.match(previewHtml, /id="preview-close"/);
+  assert.match(previewHtml, /id="preview-close"/);\n  assert.match(previewHtml, /M4 5\\.5A2\\.5 2\\.5 0 0 1 6\\.5 3h11/);\n  assert.doesNotMatch(previewHtml, /<circle cx="12" cy="17"|<circle cx="20" cy="17"/);
   assert.match(previewHtml, /event\.key === "Escape"/);
 });
 
 test("preview shows sample conversation and product card", () => {
   assert.match(previewHtml, /نمونه پیام‌های گفتگو/);
-  assert.match(previewHtml, /نمونه پاسخ/);
+  assert.match(previewHtml, /پاسخ نمونه/);
   assert.match(previewHtml, /نمونه کارت محصول RemoteVM/);
   assert.match(previewHtml, /بدون لینک خرید/);
 });
@@ -91,8 +91,8 @@ test("preview never loads live chat scripts or opens network transports", () => 
 
 test("preview launcher is responsive and honors reduced motion", () => {
   assert.match(previewHtml, /width:62px;height:62px/);
-  assert.match(previewHtml, /width:155px/);
-  assert.match(previewHtml, /250ms ease/);
+  assert.match(previewHtml, /width:154px/);
+  assert.match(previewHtml, /240ms ease/);
   assert.match(previewHtml, /@media\(max-width:600px\)/);
   assert.match(previewHtml, /prefers-reduced-motion:reduce/);
   assert.match(css, /\.chat-panel/);
