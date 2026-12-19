@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="پیش‌نمایش ظاهری ویجت پشتیبانی RemoteVM">
+  <title>پیش‌نمایش ویجت پشتیبانی RemoteVM</title>
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    body.preview-page{min-height:100vh;padding:32px 24px 120px;background:radial-gradient(ellipse at 50% 0,rgba(43,117,192,.2),transparent 48%),#0b1220}
+    .preview-intro{width:min(100%,850px);margin:7vh auto 0;text-align:center}
+    .preview-kicker{color:#36b9c7;font-size:12px;font-weight:700}
+    .preview-intro h1{margin:14px 0 12px;font-size:clamp(25px,5vw,42px);line-height:1.6}
+    .preview-intro p{max-width:620px;margin:0 auto;color:#91a4bd;font-size:14px;line-height:2.1}
+    .preview-hint{display:inline-flex;align-items:center;gap:8px;margin-top:28px;padding:10px 15px;border:1px solid rgba(54,185,199,.2);border-radius:999px;background:rgba(54,185,199,.06);color:#b8d6e3;font-size:11px}
+    .preview-hint span{color:#36b9c7}
+    #preview-launcher{position:fixed;z-index:20;right:24px;bottom:24px;width:62px;height:62px;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:10px;overflow:visible;border:1px solid #36b9c7;border-radius:999px;background:linear-gradient(145deg,#164c64,#123b52 72%);color:#fff;box-shadow:0 9px 28px rgba(7,28,43,.3),0 0 0 1px rgba(54,185,199,.08);font:600 14px/1.2 Tahoma,sans-serif;cursor:pointer;transition:width 250ms ease,padding 250ms ease,gap 250ms ease,transform 250ms ease,box-shadow 250ms ease,background 250ms ease}
+    #preview-launcher:hover,#preview-launcher:focus-visible{width:155px;padding:0 18px;justify-content:flex-start;box-shadow:0 13px 34px rgba(7,28,43,.36),0 0 0 3px rgba(54,185,199,.13);transform:translateY(-2px);background:linear-gradient(145deg,#19566e,#123b52 78%)}
+    #preview-launcher:focus-visible{outline:3px solid #71e3e0;outline-offset:4px}
+    #preview-launcher svg{width:30px;height:30px;flex:0 0 30px;display:block}
+    #preview-launcher .launcher-label{max-width:0;overflow:hidden;opacity:0;white-space:nowrap;transform:translateX(5px);transition:max-width 250ms ease,opacity 180ms ease,transform 250ms ease}
+    #preview-launcher:hover .launcher-label,#preview-launcher:focus-visible .launcher-label{max-width:80px;opacity:1;transform:translateX(0)}
+    .preview-badge{position:absolute;top:-5px;left:-5px;min-width:21px;height:21px;padding:0 5px;display:grid;place-items:center;border:2px solid #0b1220;border-radius:999px;background:#ef6474;color:#fff;font:700 10px/1 Tahoma,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+    .preview-badge[hidden]{display:none}
+    #preview-panel{position:fixed;z-index:19;right:24px;bottom:100px;width:min(420px,calc(100vw - 32px));height:min(680px,calc(100dvh - 124px));overflow:hidden;border:1px solid rgba(120,160,190,.3);border-radius:20px;background:#0b1220;box-shadow:0 18px 60px rgba(0,0,0,.34);animation:preview-enter .18s ease-out}
+    #preview-panel[hidden]{display:none}
+    @keyframes preview-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    #preview-panel .chat-panel{width:100%;height:100%;min-height:0;border:0;border-radius:0;box-shadow:none}
+    .mode-switch{display:flex;gap:8px;padding:10px 20px;border-bottom:1px solid rgba(164,190,222,.13);background:rgba(255,255,255,.012)}
+    .mode-button{flex:1;min-height:36px;padding:7px 12px;border:1px solid rgba(164,190,222,.13);border-radius:10px;background:rgba(255,255,255,.025);color:#91a4bd;font-size:11px}
+    .mode-button.is-active{border-color:rgba(53,212,208,.35);background:rgba(53,212,208,.09);color:#baf4ef}
+    .preview-message-sample .message-bubble{border-bottom-left-radius:5px;background:rgba(255,255,255,.045);color:#d7e5f2}
+    .preview-ribbon{position:absolute;z-index:2;top:94px;left:12px;padding:5px 8px;border:1px solid rgba(236,181,95,.28);border-radius:7px;background:rgba(65,48,24,.92);color:#f1d7a4;font-size:9px;pointer-events:none}
+    .preview-message-sample{max-width:min(88%,520px);display:grid;gap:5px;justify-self:end;margin:0 0 14px}
+    .preview-product{display:grid;grid-template-columns:76px 1fr;gap:11px;align-items:center;margin-top:10px;padding:12px;border:1px solid rgba(53,212,208,.2);border-radius:14px;background:linear-gradient(145deg,rgba(35,74,94,.34),rgba(255,255,255,.035))}
+    .preview-product-art{width:76px;height:66px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(145deg,#1a4b65,#102536);color:#72dbe0;font-size:24px}
+    .preview-product strong{display:block;margin-bottom:4px;color:#eaf7ff;font-size:11px}
+    .preview-product p{margin:0;color:#b5c8d9;font-size:10px;line-height:1.8}
+    .preview-product small{display:block;margin-top:5px;color:#69d9db;font-size:9px}
+    .preview-composer-note{padding:0 20px 8px;color:#d7b978;text-align:center;font-size:9px}
+    .preview-disabled{opacity:.58;cursor:not-allowed!important}
+    @media(max-width:600px){
+      body.preview-page{padding:20px 16px 100px}
+      .preview-intro{margin-top:10vh}
+      #preview-launcher{right:16px;bottom:16px;width:62px;height:62px}
+      #preview-launcher:hover,#preview-launcher:focus-visible{width:62px;padding:0;justify-content:center;transform:none}
+      #preview-launcher .launcher-label{display:none}
+      #preview-panel{inset:0;width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}
+      .mode-switch{padding:8px 12px}.mode-button{min-height:34px;font-size:10px}\n      .preview-ribbon{top:82px}
+    }
+    @media(prefers-reduced-motion:reduce){#preview-launcher,#preview-launcher .launcher-label,#preview-panel{transition:none;animation:none}}
+  </style>
+</head>
+<body class="preview-page">
+  <main class="preview-intro">
+    <span class="preview-kicker">REMOTEVM SUPPORT · VISUAL PREVIEW</span>
+    <h1>پشتیبانی RemoteVM،<br><span style="color:#71c8ed">قبل از نصب ببینید.</span></h1>
+    <p>این صفحه، نمایشی از ظاهر دکمه شناور و پنجره گفتگوی پشتیبانی RemoteVM است. برای مشاهده پنجره، دکمه پایین صفحه را انتخاب کنید. محتوای گفتگو و محصول‌ها نمونه نمایشی هستند.</p>
+    <div class="preview-hint"><span aria-hidden="true">●</span> برای شروع، دکمه شناور پشتیبانی را انتخاب کنید</div>
+  </main>
+
+  <section id="preview-panel" role="dialog" aria-modal="false" aria-label="پیش‌نمایش گفتگوی پشتیبانی RemoteVM" hidden>
+    <span class="preview-ribbon">دموی نمایشی · بدون اتصال</span>
+    <section class="chat-panel" aria-label="گفتگو با پشتیبانی">
+      <header class="chat-header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="brand-copy"><strong>پشتیبانی RemoteVM</strong><span class="brand-subtitle">راهنمای استفاده و پاسخ به پرسش‌ها</span></div>
+        </div>
+        <div class="header-actions">
+          <span class="connection-indicator" data-state="offline"><span class="status-dot" aria-hidden="true"></span><span>دموی آفلاین</span></span>
+          <button class="icon-button preview-disabled" type="button" aria-label="شروع گفتگوی جدید" title="در پیش‌نمایش غیرفعال است" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button class="icon-button" id="preview-close" type="button" aria-label="بستن گفتگو" title="بستن"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        </div>
+      </header>
+      <nav class="mode-switch" aria-label="نوع پشتیبانی">
+        <button class="mode-button is-active preview-disabled" type="button" aria-pressed="true" disabled>پشتیبانی هوشمند</button>
+        <button class="mode-button preview-disabled" type="button" aria-pressed="false" disabled>گفتگو با کارشناس</button>
+      </nav>
+      <div class="chat-content">
+        <section class="welcome">
+          <div class="welcome-symbol" aria-hidden="true"><div class="welcome-orbit orbit-one"></div><div class="welcome-orbit orbit-two"></div><div class="welcome-core"><span></span><span></span><span></span></div></div>
+          <p class="eyebrow">مرکز راهنمای RemoteVM</p>
+          <h1>چطور می‌توانیم<br><span>کمکتان کنیم؟</span></h1>
+          <p class="welcome-description">سؤال خود را درباره انتقال تصویر، تماس تصویری، تنظیمات یا محصولات RemoteVM مطرح کنید.</p>
+          <div class="suggestion-list" aria-label="پرسش‌های پیشنهادی">
+            <button class="suggestion preview-disabled" type="button" disabled><span>شروع تماس تصویری</span><span class="suggestion-arrow" aria-hidden="true">←</span></button>
+            <button class="suggestion preview-disabled" type="button" disabled><span>اتصال OBS و انتقال تصویر</span><span class="suggestion-arrow" aria-hidden="true">←</span></button>
+            <button class="suggestion preview-disabled" type="button" disabled><span>بهینه‌سازی کیفیت تصویر</span><span class="suggestion-arrow" aria-hidden="true">←</span></button>
+          </div>
+        </section>
+        <section class="message-list" aria-label="نمونه پیام‌های گفتگو" aria-live="off">
+          <article class="message message-user"><span class="message-meta">شما · نمونه</span><div class="message-bubble">برای استفاده از سرویس به چه چیزی نیاز دارم؟</div></article>
+          <article class="preview-message-sample"><span class="message-meta">پشتیبانی RemoteVM · نمونه پاسخ</span><div class="message-bubble">برای شروع، کافی است وارد اتاق شوید و دسترسی‌های لازم مرورگر را فعال کنید. راهنمای گام‌به‌گام در مرکز راهنما قرار دارد.</div>
+            <article class="preview-product">
+              <div class="preview-product-art" aria-hidden="true">▣</div>
+              <div><strong>نمونه کارت محصول RemoteVM</strong><p>این بخش نمونه‌ای از نمایش کارت محصول، توضیحات و مشخصات در پاسخ پشتیبانی است.</p><small>نمایش نمونه · بدون لینک خرید</small></div>
+            </article>
+          </article>
+        </section>
+      </div>
+      <div class="status-area" data-state="offline" role="status"><span class="status-spinner" aria-hidden="true"></span><span>این صفحه فقط پیش‌نمایش ظاهری است.</span></div>
+      <div class="composer" aria-label="کادر ارسال غیرفعال">
+        <textarea rows="1" placeholder="پیام خود را بنویسید..." disabled aria-label="ارسال پیام در پیش‌نمایش غیرفعال است"></textarea>
+        <div class="composer-footer"><span class="input-hint">امکان ارسال پیام در پیش‌نمایش وجود ندارد</span><div class="composer-actions"><button class="send-button" type="button" disabled aria-label="ارسال پیام غیرفعال"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 8-16 8 3-8-3-8Zm3 8h13"/></svg><span>ارسال</span></button></div></div>
+      </div>
+      <footer class="chat-footer"><span>RemoteVM Support</span><span class="footer-separator" aria-hidden="true">•</span><span>پیش‌نمایش رابط کاربری</span></footer>
+    </section>
+  </section>
+
+  <button id="preview-launcher" type="button" aria-label="باز کردن پیش‌نمایش پشتیبانی RemoteVM" aria-haspopup="dialog" aria-expanded="false" aria-controls="preview-panel">
+    <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <path d="M16 3.5v3M13.5 3.5h5" fill="none" stroke="#7ce4e1" stroke-width="1.8" stroke-linecap="round"/>
+      <rect x="5" y="8" width="22" height="19" rx="7" fill="#e9fbff" stroke="#79d9e1" stroke-width="1.4"/>
+      <path d="M5 15h-1a2 2 0 0 0 0 4h1m22-4h1a2 2 0 0 1 0 4h-1" fill="none" stroke="#7ce4e1" stroke-width="1.8"/>
+      <circle cx="12" cy="17" r="2" fill="#123b52"/><circle cx="20" cy="17" r="2" fill="#123b52"/>
+      <path d="M12 22c2.2 1.8 5.8 1.8 8 0" fill="none" stroke="#1596a8" stroke-width="1.7" stroke-linecap="round"/>
+      <circle cx="16" cy="5" r="1.4" fill="#36b9c7"/>
+    </svg>
+    <span class="launcher-label">پشتیبانی</span><span class="preview-badge" id="preview-badge" aria-label="دو پیام نمونه">۲</span>
+  </button>
+
+  <script>
+    (() => {
+      "use strict";
+      const launcher = document.getElementById("preview-launcher");
+      const panel = document.getElementById("preview-panel");
+      const badge = document.getElementById("preview-badge");
+      const close = document.getElementById("preview-close");
+      function setOpen(open) {
+        panel.hidden = !open;
+        launcher.setAttribute("aria-expanded", String(open));
+        launcher.setAttribute("aria-label", open ? "بستن پیش‌نمایش پشتیبانی RemoteVM" : "باز کردن پیش‌نمایش پشتیبانی RemoteVM");
+        badge.hidden = open;
+        launcher.querySelector(".launcher-label").textContent = open ? "بستن گفتگو" : "پشتیبانی";
+        launcher.querySelector("svg").innerHTML = open
+          ? '<path d="m8 8 16 16M24 8 8 24" fill="none" stroke="#e9fbff" stroke-width="2.5" stroke-linecap="round"/>'
+          : '<path d="M16 3.5v3M13.5 3.5h5" fill="none" stroke="#7ce4e1" stroke-width="1.8" stroke-linecap="round"/><rect x="5" y="8" width="22" height="19" rx="7" fill="#e9fbff" stroke="#79d9e1" stroke-width="1.4"/><circle cx="12" cy="17" r="2" fill="#123b52"/><circle cx="20" cy="17" r="2" fill="#123b52"/><path d="M12 22c2.2 1.8 5.8 1.8 8 0" fill="none" stroke="#1596a8" stroke-width="1.7" stroke-linecap="round"/>';
+        if (open) close.focus();
+        else launcher.focus();
+      }
+      launcher.addEventListener("click", () => setOpen(panel.hidden));
+      close.addEventListener("click", () => setOpen(false));
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !panel.hidden) setOpen(false);
+      });
+    })();
+  </script>
+</body>
+</html>
