@@ -93,8 +93,8 @@ test("preview never loads live chat scripts or opens network transports", () => 
 
 test("preview launcher is responsive and honors reduced motion", () => {
   assert.match(previewHtml, /width:62px;height:62px/);
-  assert.match(previewHtml, /width:154px/);
-  assert.match(previewHtml, /240ms ease/);
+  assert.match(previewHtml, /width:155px/);
+  assert.match(previewHtml, /250ms ease/);
   assert.match(previewHtml, /@media\(max-width:600px\)/);
   assert.match(previewHtml, /prefers-reduced-motion:reduce/);
   assert.match(css, /\.chat-panel/);
