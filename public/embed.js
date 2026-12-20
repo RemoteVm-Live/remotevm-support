@@ -118,17 +118,10 @@
   `;
   document.head.append(style);
 
-  const AVATAR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="34" height="34" aria-hidden="true">
-    <rect x="4" y="4" width="112" height="112" rx="30" fill="#f93b9c"/>
-    <g class="rvs-look">
-      <rect class="rvs-eye" x="30" y="40" width="20" height="40" rx="10" fill="#fff"/>
-      <rect class="rvs-eye" x="66" y="40" width="20" height="40" rx="10" fill="#fff"/>
-    </g>
-  </svg>`;
+  // SVGها به صورت تک‌خطی و بدون فاصله اضافی تعریف شده‌اند تا گره متنی ناخواسته ایجاد نشود.
+  const AVATAR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="34" height="34" aria-hidden="true"><rect x="4" y="4" width="112" height="112" rx="30" fill="#f93b9c"/><g class="rvs-look"><rect class="rvs-eye" x="30" y="40" width="20" height="40" rx="10" fill="#fff"/><rect class="rvs-eye" x="66" y="40" width="20" height="40" rx="10" fill="#fff"/></g></svg>`;
 
-  const CLOSE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
-    <path d="m8 8 16 16M24 8 8 24" fill="none" stroke="#e9fbff" stroke-width="2.5" stroke-linecap="round"/>
-  </svg>`;
+  const CLOSE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path d="m8 8 16 16M24 8 8 24" fill="none" stroke="#e9fbff" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 
   const launcher = document.createElement("button");
   launcher.id = "remotevm-support-launcher";
