@@ -52,12 +52,12 @@
     #remotevm-support-launcher:focus-visible { outline: 3px solid #71e3e0; outline-offset: 4px; }
     #remotevm-support-launcher svg { width: 34px; height: 34px; flex: 0 0 34px; display: block; }
     #remotevm-support-launcher .remotevm-launcher-label {
-      max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap;
-      transform: translateX(5px); transition: max-width 250ms ease, opacity 180ms ease, transform 250ms ease;
+      display: none; overflow: hidden; opacity: 0; white-space: nowrap;
+      transform: translateX(5px); transition: opacity 180ms ease, transform 250ms ease;
     }
     #remotevm-support-launcher:hover .remotevm-launcher-label,
     #remotevm-support-launcher:focus-visible .remotevm-launcher-label {
-      max-width: 80px; opacity: 1; transform: translateX(0);
+      display: inline-block; opacity: 1; transform: translateX(0);
     }
     #remotevm-support-launcher .remotevm-unread-badge {
       position: absolute; top: -5px; left: -5px; min-width: 21px; height: 21px;
@@ -106,7 +106,7 @@
       #remotevm-support-launcher:hover, #remotevm-support-launcher:focus-visible {
         width: 62px; padding: 0; justify-content: center; transform: none;
       }
-      #remotevm-support-launcher .remotevm-launcher-label { display:none; }
+      #remotevm-support-launcher .remotevm-launcher-label { display: none; }
       #remotevm-support-frame { inset: 0; width: 100%; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
       #remotevm-support-toast { right: 16px; bottom: 88px; }
     }
@@ -118,7 +118,7 @@
   `;
   document.head.append(style);
 
-  // SVGها به صورت تک‌خطی و بدون فاصله اضافی تعریف شده‌اند تا گره متنی ناخواسته ایجاد نشود.
+  // SVGها به صورت تک‌خطی و بدون فاصله اضافی
   const AVATAR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="34" height="34" aria-hidden="true"><rect x="4" y="4" width="112" height="112" rx="30" fill="#f93b9c"/><g class="rvs-look"><rect class="rvs-eye" x="30" y="40" width="20" height="40" rx="10" fill="#fff"/><rect class="rvs-eye" x="66" y="40" width="20" height="40" rx="10" fill="#fff"/></g></svg>`;
 
   const CLOSE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path d="m8 8 16 16M24 8 8 24" fill="none" stroke="#e9fbff" stroke-width="2.5" stroke-linecap="round"/></svg>`;
