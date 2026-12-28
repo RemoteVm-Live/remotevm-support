@@ -56,7 +56,9 @@ h1 span{color:var(--blue)}
 .stage-hint svg{width:16px;height:16px;stroke:var(--blue);fill:none;stroke-width:1.8}
 .device-wrap{position:relative;display:flex;justify-content:center;min-height:650px;align-items:center}
 .device-glow{position:absolute;width:420px;height:480px;background:radial-gradient(ellipse,rgba(72,98,214,.14),transparent 68%);filter:blur(10px)}
-.chat-window{position:fixed;z-index:60;right:28px;bottom:104px;width:min(390px,calc(100vw - 36px));height:min(650px,calc(100dvh - 126px));min-height:0;max-height:calc(100vh - 126px);background:var(--paper);border:1px solid rgba(220,224,237,.9);border-radius:var(--radius-xl);box-shadow:0 28px 82px rgba(24,34,66,.24),0 5px 18px rgba(24,34,66,.08);display:flex;flex-direction:column;overflow:hidden;transform-origin:bottom right;animation:atelier-panel-in .22s cubic-bezier(.2,.8,.2,1)}\n.chat-window[hidden]{display:none!important}\n@keyframes atelier-panel-in{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.chat-window{position:fixed;z-index:60;right:28px;bottom:104px;width:min(390px,calc(100vw - 36px));height:min(650px,calc(100dvh - 126px));min-height:0;max-height:calc(100vh - 126px);background:var(--paper);border:1px solid rgba(220,224,237,.9);border-radius:var(--radius-xl);box-shadow:0 28px 82px rgba(24,34,66,.24),0 5px 18px rgba(24,34,66,.08);display:flex;flex-direction:column;overflow:hidden;transform-origin:bottom right;animation:atelier-panel-in .22s cubic-bezier(.2,.8,.2,1)}
+.chat-window[hidden]{display:none!important}
+@keyframes atelier-panel-in{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 .chat-head{padding:20px 20px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fff 0%,#fdfdff 100%)}
 .head-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .identity{display:flex;align-items:center;gap:12px;min-width:0}
@@ -121,7 +123,8 @@ h1 span{color:var(--blue)}
 .chat-window.is-human .avatar-shell{fill:#df9569;stroke:#b96e49}
 .chat-window.is-human .avatar-lid{fill:#df9569}
 .launcher{position:fixed;z-index:40;right:28px;bottom:26px;width:64px;height:64px;padding:0;border:1px solid rgba(153,151,255,.58);border-radius:50%;background:radial-gradient(circle at 34% 22%,#31335f 0,#202844 66%,#192333 100%);color:#fff;display:grid;place-items:center;box-shadow:0 12px 30px rgba(14,30,55,.28),inset 0 1px rgba(255,255,255,.18);transition:transform .2s,box-shadow .2s,opacity .18s,visibility .18s}
-.launcher:hover{transform:translateY(-3px);box-shadow:0 17px 35px rgba(14,30,55,.34),0 0 0 4px rgba(125,120,242,.12)}\n.launcher.is-hidden{opacity:0;visibility:hidden;pointer-events:none;transform:scale(.9)}
+.launcher:hover{transform:translateY(-3px);box-shadow:0 17px 35px rgba(14,30,55,.34),0 0 0 4px rgba(125,120,242,.12)}
+.launcher.is-hidden{opacity:0;visibility:hidden;pointer-events:none;transform:scale(.9)}
 .launcher .launcher-avatar{width:43px;height:43px;border-radius:50%;border-color:rgba(255,255,255,.42);background:linear-gradient(145deg,#a7a2ff,#7774e8 65%,#514fc0);box-shadow:inset 0 1px rgba(255,255,255,.35)}
 .launcher .avatar-shell{fill:#a7a2ff;stroke:#7774e8}
 .launcher .avatar-face{fill:#41418e;stroke:#34377f}
