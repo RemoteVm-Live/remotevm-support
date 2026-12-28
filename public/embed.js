@@ -161,6 +161,12 @@
   let frame = null;
   let toast = null;
   let isOpen = false;
+  let frameReady = false;
+  let activationRequested = false;
+  let preloadState = "idle";
+  let preloadTimer = 0;
+  let idleCallbackId = 0;
+  const PRELOAD_DELAY_MS = 30000;
   const unreadSequences = new Set();
 
   function setLauncherOpen(open) {
@@ -202,36 +208,122 @@
     }, 5000);
   }
 
+  function cancelScheduledPreload() {
+    if (preloadTimer) {
+      window.clearTimeout(preloadTimer);
+      preloadTimer = 0;
+    }
+    if (idleCallbackId && typeof window.cancelIdleCallback === "function") {
+      window.cancelIdleCallback(idleCallbackId);
+      idleCallbackId = 0;
+    }
+    document.removeEventListener("visibilitychange", resumePreloadWhenVisible);
+  }
+
+  function createFrame(visible) {
+    if (frame) return frame;
+    frameReady = false;
+    activationRequested = false;
+    preloadState = "loading";
+    const createdFrame = document.createElement("iframe");
+    frame = createdFrame;
+    createdFrame.id = "remotevm-support-frame";
+    createdFrame.title = "پشتیبانی RemoteVM";
+    createdFrame.setAttribute("role", "dialog");
+    createdFrame.setAttribute("aria-label", "گفتگوی پشتیبانی RemoteVM");
+    createdFrame.setAttribute("tabindex", "-1");
+    createdFrame.setAttribute("aria-hidden", String(!visible));
+    createdFrame.loading = "eager";
+    createdFrame.referrerPolicy = "strict-origin";
+    createdFrame.setAttribute("sandbox", isLocalSupportHost ? "allow-scripts allow-forms" : "allow-scripts allow-same-origin allow-forms");
+    createdFrame.setAttribute("allow", "");
+    createdFrame.hidden = !visible;
+    createdFrame.src = supportOrigin + "/?embed=1&parentOrigin=" + encodeURIComponent(parentOrigin);
+    createdFrame.addEventListener("load", () => {
+      if (frame === createdFrame && isOpen) createdFrame.focus();
+    });
+    createdFrame.addEventListener("error", () => {
+      if (frame !== createdFrame) return;
+      preloadState = "error";
+      frameReady = false;
+    });
+    document.body.append(createdFrame);
+    return createdFrame;
+  }
+
+  function sendActivationIfReady() {
+    if (!frame || !frameReady || !activationRequested || !isOpen) return;
+    frame.contentWindow.postMessage({
+      channel: "remotevm-support",
+      version: 1,
+      type: "ACTIVATE"
+    }, supportOrigin);
+  }
+
+  function requestActivation() {
+    activationRequested = true;
+    sendActivationIfReady();
+  }
+
   function closeWidget() {
-    if (frame) frame.hidden = true;
+    if (frame) {
+      frame.hidden = true;
+      frame.setAttribute("aria-hidden", "true");
+    }
     setLauncherOpen(false);
     launcher.focus();
   }
 
   function openWidget() {
-    if (frame) {
+    cancelScheduledPreload();
+    if (!frame || preloadState === "error") {
+      if (frame) {
+        frame.remove();
+        frame = null;
+      }
+      createFrame(true);
+    } else {
       frame.hidden = false;
-      setLauncherOpen(true);
-      clearUnread();
-      frame.focus();
-      return;
+      frame.setAttribute("aria-hidden", "false");
     }
-    frame = document.createElement("iframe");
-    frame.id = "remotevm-support-frame";
-    frame.title = "پشتیبانی RemoteVM";
-    frame.setAttribute("role", "dialog");
-    frame.setAttribute("aria-label", "گفتگوی پشتیبانی RemoteVM");
-    frame.loading = "eager";
-    frame.referrerPolicy = "strict-origin";
-    frame.setAttribute("sandbox", isLocalSupportHost ? "allow-scripts allow-forms" : "allow-scripts allow-same-origin allow-forms");
-    frame.setAttribute("allow", "");
-    frame.src = supportOrigin + "/?embed=1&parentOrigin=" + encodeURIComponent(parentOrigin);
-    frame.addEventListener("load", () => {
-      if (frame && isOpen) frame.focus();
-    }, { once: true });
-    document.body.append(frame);
     setLauncherOpen(true);
     clearUnread();
+    requestActivation();
+    if (frame) frame.focus();
+  }
+
+  function scheduleIdlePreload() {
+    if (frame || isOpen || preloadState !== "idle") return;
+    if (document.visibilityState === "hidden") {
+      document.addEventListener("visibilitychange", resumePreloadWhenVisible);
+      return;
+    }
+    const start = () => {
+      idleCallbackId = 0;
+      if (!frame && !isOpen && preloadState === "idle" && document.visibilityState !== "hidden") {
+        createFrame(false);
+      }
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      idleCallbackId = window.requestIdleCallback(start, { timeout: 5000 });
+    } else {
+      preloadTimer = window.setTimeout(start, 500);
+    }
+  }
+
+  function resumePreloadWhenVisible() {
+    if (document.visibilityState !== "hidden") {
+      document.removeEventListener("visibilitychange", resumePreloadWhenVisible);
+      scheduleIdlePreload();
+    }
+  }
+
+  function scheduleBackgroundPreload() {
+    if (preloadTimer || frame || preloadState !== "idle") return;
+    preloadTimer = window.setTimeout(() => {
+      preloadTimer = 0;
+      scheduleIdlePreload();
+    }, PRELOAD_DELAY_MS);
   }
 
   launcher.addEventListener("click", () => {
@@ -249,7 +341,13 @@
       data.version !== 1 ||
       typeof data.type !== "string"
     ) return;
-    if (data.type === "READY") return;
+    if (data.type === "READY") {
+      frameReady = true;
+      if (preloadState === "loading") preloadState = "ready";
+      sendActivationIfReady();
+      return;
+    }
+    if (data.type === "ACTIVATED") return;
     if (data.type === "CLOSE") { closeWidget(); return; }
     if (data.type === "OPERATOR_MESSAGE" && Number.isSafeInteger(data.sequence) && data.sequence > 0 && !isOpen) {
       if (unreadSequences.has(data.sequence)) return;
@@ -258,4 +356,6 @@
       showToast();
     }
   });
+
+  scheduleBackgroundPreload();
 })();
