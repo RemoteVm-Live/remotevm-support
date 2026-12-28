@@ -140,71 +140,53 @@ a{color:inherit}
 .social-link:hover{transform:translateY(-2px);border-color:#b9d3c5;background:#f0f7f2;color:var(--accent-deep)}
 .social-link svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .social-link.whatsapp svg{stroke-width:1.55}
-.northstar-avatar{position:relative;display:grid;place-items:center;flex:0 0 auto;border:1px solid rgba(117,170,145,.3);border-radius:14px;background:linear-gradient(145deg,#203f43,#132b31);color:#dff5e9;overflow:hidden}
-.northstar-avatar svg{width:100%;height:100%;overflow:visible}
-.northstar-halo{fill:none;stroke:rgba(145,208,174,.5);stroke-width:1}
-.northstar-core{fill:#a9e0bf;stroke:#e4f7e9;stroke-width:.8}
-.northstar-eye{fill:#173b35;transform-box:fill-box;transform-origin:center;transition:transform .12s ease-out}
-.northstar-smile{fill:none;stroke:#235548;stroke-width:1.1;stroke-linecap:round}
-.launcher-avatar{width:43px;height:43px;border-radius:13px;box-shadow:inset 0 1px rgba(255,255,255,.18)}
+.northstar-avatar{position:relative;display:grid;place-items:center;flex:0 0 auto;overflow:hidden;border:1px solid rgba(117,170,145,.34);border-radius:15px;background:radial-gradient(circle at 50% 18%,#2d5554 0,#1c3b40 48%,#132b31 100%);color:#e5f7eb;isolation:isolate}
+.northstar-avatar:before{content:"";position:absolute;inset:3px;border:1px solid rgba(179,225,196,.13);border-radius:11px;pointer-events:none}
+.northstar-avatar svg{position:relative;z-index:1;width:100%;height:100%;overflow:visible}
+.northstar-shell{fill:#a9ddbd;stroke:#e5f8e9;stroke-width:.85;stroke-linejoin:round}
+.northstar-face{fill:#214a47;stroke:#c5ead1;stroke-width:.65;stroke-linejoin:round}
+.northstar-brow{fill:none;stroke:#8fc8a7;stroke-width:1.1;stroke-linecap:round;opacity:.9}
+.northstar-eye{fill:#f0fff3;stroke:#bce9cb;stroke-width:.45;transform-box:fill-box;transform-origin:center;transition:transform .12s ease-out}
+.northstar-glint{fill:#fff;opacity:.95;pointer-events:none}
+.northstar-cheek{fill:none;stroke:#6da88b;stroke-width:.75;stroke-linecap:round;opacity:.7}
+.launcher-avatar{width:43px;height:43px;border-radius:14px;box-shadow:inset 0 1px rgba(255,255,255,.2)}
 .chat-avatar{width:43px;height:43px;border-radius:14px}
-.avatar-mini{width:20px;height:20px;border-radius:7px}
-.chat-head{min-height:76px;padding:11px 15px;display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr);align-items:center;gap:8px;border-bottom:1px solid #edf1ed;background:#fff}
-.chat-identity{grid-column:3;justify-self:end;display:flex;align-items:center;gap:10px;min-width:0}
-.chat-brand-mark{display:none}
-.chat-brand-copy strong{font-size:11px}
-.chat-brand-copy span{font-size:8px}
-.new-chat{grid-column:2;grid-row:1;width:34px;height:34px;display:grid;place-items:center;border:1px solid #dce8df;border-radius:11px;background:#f7faf7;color:var(--accent-deep);transition:background .18s,border-color .18s,transform .18s}
-.new-chat:hover{transform:translateY(-1px);border-color:#b9d5c4;background:#eaf4ed}
-.new-chat svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.close-chat{grid-column:1;grid-row:1;justify-self:start}
-.chat-mode-wrap{padding:10px 13px 8px}
-.mode-caption{display:none}
-.mode-switch{gap:4px;padding:3px;border-radius:10px}
-.mode-button{min-height:36px;padding:5px 7px;gap:6px;border-radius:8px;font-size:9px}
-.mode-button svg{width:13px;height:13px}
-.mode-hint{min-height:20px;padding-top:6px;font-size:7px}
-.chat-footer{min-height:43px;padding:5px 12px}
-.chat-footer .footer-separator{display:none}
-.chat-footer>span:not(.social-link){display:none}
-.chat-footer .social-link{width:29px;height:29px;border-radius:9px}
-.chat-footer .social-link svg{width:14px;height:14px}
+.avatar-mini{width:22px;height:22px;border-radius:8px}
 .message-agent-avatar{display:flex;align-items:center;gap:7px}
 .avatar-track{will-change:transform}
 @media(hover:hover) and (pointer:fine){.northstar-avatar.is-tracking .northstar-eye{transition:transform .08s ease-out}}
-@media(prefers-reduced-motion:reduce){.northstar-eye{transition:none}.social-link,.new-chat{transition:none}}
+@media(prefers-reduced-motion:reduce){.northstar-eye{transition:none}}
 .footer-inner{min-height:75px;display:flex;align-items:center;justify-content:space-between;gap:18px;color:#89958e;font-size:9px}
 .footer-brand{color:#65766e;font-size:8px;font-weight:800;letter-spacing:1.8px;direction:ltr}
 .launcher{position:fixed;z-index:40;right:28px;bottom:26px;width:62px;height:62px;padding:0;display:grid;place-items:center;border:1px solid #3c7268;border-radius:20px;background:var(--navy);color:#fff;box-shadow:0 12px 30px rgba(14,40,40,.26),inset 0 1px rgba(255,255,255,.12);transition:transform .2s,box-shadow .2s,opacity .18s,visibility .18s}
 .launcher:hover{transform:translateY(-3px);box-shadow:0 17px 35px rgba(14,40,40,.3)}
-.launcher svg{width:26px;height:26px;fill:none;stroke:#dff2e8;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
-.launcher .launcher-avatar svg{width:100%;height:100%;stroke:none}
 .launcher-label{position:absolute;right:72px;padding:8px 11px;border:1px solid #e2e9e4;border-radius:8px;background:#fff;color:#4e6259;font-size:9px;white-space:nowrap;box-shadow:0 5px 15px rgba(20,44,39,.08);opacity:0;transform:translateX(5px);transition:opacity .18s,transform .18s;pointer-events:none}
 .launcher:hover .launcher-label,.launcher:focus-visible .launcher-label{opacity:1;transform:translateX(0)}
 .launcher.is-hidden{opacity:0;visibility:hidden;pointer-events:none;transform:scale(.9)}
 .chat-window{position:fixed;z-index:39;right:28px;bottom:103px;width:min(420px,calc(100vw - 36px));height:min(700px,calc(100dvh - 126px));display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(202,218,208,.9);border-radius:23px;background:#fff;box-shadow:0 30px 90px rgba(16,40,37,.25),0 4px 15px rgba(16,40,37,.08);transform-origin:bottom right;animation:chat-enter .22s cubic-bezier(.2,.8,.2,1)}
 .chat-window[hidden]{display:none}
 @keyframes chat-enter{from{opacity:0;transform:translateY(13px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
-.chat-head{min-height:78px;padding:14px 17px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #edf1ed;background:#fff}
-.chat-identity{display:flex;align-items:center;gap:11px;min-width:0}
-.chat-brand-mark{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border-radius:13px;background:var(--navy);color:#dff2e8}
-.chat-brand-mark svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.chat-head{min-height:70px;padding:10px 13px;display:grid;grid-template-columns:minmax(0,1fr) 36px 36px;align-items:center;gap:8px;border-bottom:1px solid #edf1ed;background:#fff}
+.chat-identity{grid-column:1;grid-row:1;display:flex;align-items:center;gap:10px;min-width:0}
+.chat-brand-mark{display:none}
 .chat-brand-copy{min-width:0}
-.chat-brand-copy strong{display:block;color:#233c35;font-size:12px;font-weight:800}
-.chat-brand-copy span{display:flex;align-items:center;gap:6px;margin-top:5px;color:#8b9991;font-size:8px}
-.status-led{width:6px;height:6px;border-radius:50%;background:#6ca783}
-.close-chat{width:33px;height:33px;flex:0 0 33px;display:grid;place-items:center;border:1px solid #e8eee9;border-radius:10px;background:#fff;color:#718078;transition:background .18s,color .18s}
+.chat-brand-copy strong{display:block;color:#233c35;font-size:12px;font-weight:800;white-space:nowrap}
+.chat-brand-copy span{display:flex;align-items:center;gap:6px;margin-top:4px;color:#8b9991;font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status-led{width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#6ca783}
+.new-chat{grid-column:2;grid-row:1;justify-self:center;width:34px;height:34px;display:grid;place-items:center;border:1px solid #dce8df;border-radius:11px;background:#f7faf7;color:var(--accent-deep);transition:background .18s,border-color .18s,transform .18s}
+.new-chat:hover{transform:translateY(-1px);border-color:#b9d5c4;background:#eaf4ed}
+.new-chat svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.close-chat{grid-column:3;grid-row:1;justify-self:center;width:34px;height:34px;display:grid;place-items:center;border:1px solid #e8eee9;border-radius:10px;background:#fff;color:#718078;transition:background .18s,color .18s}
 .close-chat:hover{background:#f1f5f1;color:#203d34}
 .close-chat svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-.chat-mode-wrap{padding:13px 15px 12px;border-bottom:1px solid #edf1ed;background:#fbfcfb}
-.mode-caption{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;color:#89968f;font-size:8px}
-.mode-caption strong{color:#62736a;font-size:9px;font-weight:700}
-.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;border:1px solid #e7ece8;border-radius:12px;background:#f1f4f1}
-.mode-button{min-height:42px;padding:7px 8px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:9px;background:transparent;color:#7c8982;font-size:10px;font-weight:700;transition:background .18s,border-color .18s,color .18s,box-shadow .18s}
-.mode-button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-.mode-button[aria-pressed="true"]{border-color:#dce9e0;background:#fff;color:var(--accent-deep);box-shadow:0 2px 7px rgba(25,56,44,.07)}
+.chat-mode-wrap{padding:8px 12px 9px;border-bottom:1px solid #edf1ed;background:#fbfcfb}
+.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border:1px solid #e7ece8;border-radius:11px;background:#f1f4f1}
+.mode-button{min-height:34px;padding:5px 8px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;border-radius:8px;background:transparent;color:#7c8982;font-size:9px;font-weight:700;transition:background .18s,border-color .18s,color .18s,box-shadow .18s}
+.mode-button svg{width:14px;height:14px;flex:0 0 14px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.mode-button[aria-pressed="true"]{border-color:#d4e5da;background:#fff;color:var(--accent-deep);box-shadow:0 2px 7px rgba(25,56,44,.07)}
 .mode-button:hover:not([aria-pressed="true"]){background:rgba(255,255,255,.65);color:#425b50}
-.mode-hint{min-height:24px;padding-top:8px;color:#9aa69f;font-size:8px;line-height:1.6}
+.mode-hint{display:none}
+
 .chat-body{flex:1;min-height:0;overflow:auto;padding:17px 16px 13px;background:#fff;scrollbar-width:thin;scrollbar-color:#dbe5de transparent}
 .chat-body:focus{outline:none}
 .conversation-date{display:flex;align-items:center;gap:10px;margin:0 0 18px;color:#a1aca5;font-size:8px}
@@ -290,10 +272,10 @@ a{color:inherit}
  .launcher{right:16px;bottom:16px;width:56px;height:56px;border-radius:17px}
  .launcher-label{display:none}
  .chat-window{inset:0;width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;animation:none}
- .chat-head{min-height:69px;padding:11px 13px}
- .chat-mode-wrap{padding:11px 12px 9px}
- .mode-button{min-height:40px;font-size:9px}
- .mode-hint{font-size:7px}
+ .chat-head{min-height:66px;padding:9px 11px}
+ .chat-mode-wrap{padding:7px 10px 8px}
+ .mode-button{min-height:33px;font-size:9px}
+ .mode-hint{display:none}
  .chat-body{padding:14px 13px 10px}
  .composer-wrap{padding:8px 11px}
  .chat-footer{min-height:27px}
@@ -309,22 +291,6 @@ a{color:inherit}
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
-/* Northstar signature refinement — final cascade */
-.chat-head{min-height:76px;padding:11px 15px;display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr);align-items:center;gap:8px}
-.chat-identity{grid-column:3;grid-row:1;justify-self:end;display:flex;align-items:center;gap:10px;min-width:0}
-.new-chat{grid-column:2;grid-row:1;justify-self:center}
-.close-chat{grid-column:1;grid-row:1;justify-self:start}
-.chat-mode-wrap{padding:10px 13px 8px}
-.mode-caption{display:none}
-.mode-switch{gap:4px;padding:3px;border-radius:10px}
-.mode-button{min-height:36px;padding:5px 7px;gap:6px;border-radius:8px;font-size:9px}
-.mode-button svg{width:13px;height:13px}
-.mode-hint{min-height:20px;padding-top:6px;font-size:7px}
-.chat-footer{min-height:43px;padding:5px 12px;display:flex;align-items:center;justify-content:center;gap:9px;background:#fbfcfb}
-.chat-footer .social-link{width:29px;height:29px;border-radius:9px}
-.chat-footer .social-link svg{width:14px;height:14px}
-@media(max-width:560px){.chat-head{min-height:69px;padding:10px 12px}.chat-identity{gap:8px}.chat-avatar{width:39px;height:39px}.chat-brand-copy strong{font-size:10px}}
-@media(prefers-reduced-motion:reduce){.northstar-eye{transition:none}.social-link,.new-chat{transition:none}}
 </style>
 </head>
 <body>
@@ -399,14 +365,14 @@ a{color:inherit}
 </div>
 
 <button class="launcher" id="launcher" type="button" aria-label="باز کردن گفتگوی پشتیبانی" aria-haspopup="dialog" aria-expanded="false" aria-controls="chat-window">
- <span class="northstar-avatar launcher-avatar avatar-track" data-northstar-avatar><svg viewBox="0 0 48 48" aria-hidden="true"><path class="northstar-halo" d="M24 3.5 29 17l13.5 5-13.5 5L24 40.5 19 27 5.5 22 19 17 24 3.5Z" transform="translate(-2 0) scale(.96)"/><path class="northstar-core" d="M24 10.5 27.6 20.4 37.5 24l-9.9 3.6L24 37.5l-3.6-9.9L10.5 24l9.9-3.6L24 10.5Z"/><ellipse class="northstar-eye" cx="21" cy="23" rx="1.15" ry="1.7"/><ellipse class="northstar-eye" cx="27" cy="23" rx="1.15" ry="1.7"/><path class="northstar-smile" d="M21.5 28q2.5 2.1 5 0"/></svg></span>
+ <span class="northstar-avatar launcher-avatar avatar-track" data-northstar-avatar><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="northstar-shell" d="M24 3.5 39 11.8v16.1c0 7.1-5.1 12.4-15 16.6C14.1 40.3 9 35 9 27.9V11.8L24 3.5Z"/><path class="northstar-face" d="M24 8.5 34.5 14.3v13.1c0 5.1-3.8 9.3-10.5 12.5-6.7-3.2-10.5-7.4-10.5-12.5V14.3L24 8.5Z"/><path class="northstar-brow" d="M16.5 19.2 21 17.8m6 0 4.5 1.4"/><rect class="northstar-eye" x="16.3" y="21" width="5.5" height="7.2" rx="2.75"/><rect class="northstar-eye" x="26.2" y="21" width="5.5" height="7.2" rx="2.75"/><circle class="northstar-glint" cx="18.1" cy="23.1" r=".8"/><circle class="northstar-glint" cx="28" cy="23.1" r=".8"/><path class="northstar-cheek" d="M13.8 29.7 16 31m18.2-1.3L32 31"/></svg></span>
  <span class="launcher-label">گفتگو با پشتیبانی</span>
 </button>
 
 <section class="chat-window" id="chat-window" role="dialog" aria-modal="true" aria-labelledby="chat-title" hidden>
  <header class="chat-head">
   <div class="chat-identity">
-   <span class="northstar-avatar chat-avatar avatar-track" data-northstar-avatar><svg viewBox="0 0 48 48" aria-hidden="true"><path class="northstar-halo" d="M24 3.5 28.8 17l42 7-13.2 4.8L24 44.5l-4.8-13.2L6 24l13.2-4.8L24 3.5Z" transform="translate(-2 0) scale(.96)"/><path class="northstar-core" d="M24 10.5 27.6 20.4 37.5 24l-9.9 3.6L24 37.5l-3.6-9.9L10.5 24l9.9-3.6L24 10.5Z"/><ellipse class="northstar-eye" cx="21" cy="23" rx="1.15" ry="1.7"/><ellipse class="northstar-eye" cx="27" cy="23" rx="1.15" ry="1.7"/><path class="northstar-smile" d="M21.5 28q2.5 2.1 5 0"/></svg></span>
+   <span class="northstar-avatar chat-avatar avatar-track" data-northstar-avatar><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="northstar-shell" d="M24 3.5 39 11.8v16.1c0 7.1-5.1 12.4-15 16.6C14.1 40.3 9 35 9 27.9V11.8L24 3.5Z"/><path class="northstar-face" d="M24 8.5 34.5 14.3v13.1c0 5.1-3.8 9.3-10.5 12.5-6.7-3.2-10.5-7.4-10.5-12.5V14.3L24 8.5Z"/><path class="northstar-brow" d="M16.5 19.2 21 17.8m6 0 4.5 1.4"/><rect class="northstar-eye" x="16.3" y="21" width="5.5" height="7.2" rx="2.75"/><rect class="northstar-eye" x="26.2" y="21" width="5.5" height="7.2" rx="2.75"/><circle class="northstar-glint" cx="18.1" cy="23.1" r=".8"/><circle class="northstar-glint" cx="28" cy="23.1" r=".8"/><path class="northstar-cheek" d="M13.8 29.7 16 31m18.2-1.3L32 31"/></svg></span>
    <span class="chat-brand-copy"><strong id="chat-title">پشتیبانی RemoteVM</strong><span><i class="status-led" aria-hidden="true"></i><span id="header-status">دستیار هوشمند آماده پاسخ‌گویی است</span></span></span>
   </div>
   <button class="new-chat" id="new-chat" type="button" aria-label="شروع گفتگوی جدید" title="گفتگوی جدید"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -485,7 +451,7 @@ a{color:inherit}
    const time=document.createElement("span");
    time.textContent="· "+item.time;
    if(item.role==="agent"){
-    const avatar=document.createElement("span");avatar.className="northstar-avatar avatar-mini";avatar.innerHTML="<svg viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path class=\"northstar-halo\" d=\"M24 3.5 28.8 17l42 7-13.2 4.8L24 44.5l-4.8-13.2L6 24l13.2-4.8L24 3.5Z\" transform=\"translate(-2 0) scale(.96)\"/><path class=\"northstar-core\" d=\"M24 10.5 27.6 20.4 37.5 24l-9.9 3.6L24 37.5l-3.6-9.9L10.5 24l9.9-3.6L24 10.5Z\"/><ellipse class=\"northstar-eye\" cx=\"21\" cy=\"23\" rx=\"1.15\" ry=\"1.7\"/><ellipse class=\"northstar-eye\" cx=\"27\" cy=\"23\" rx=\"1.15\" ry=\"1.7\"/><path class=\"northstar-smile\" d=\"M21.5 28q2.5 2.1 5 0\"/></svg>";
+    const avatar=document.createElement("span");avatar.className="northstar-avatar avatar-mini";avatar.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="northstar-shell" d="M24 3.5 39 11.8v16.1c0 7.1-5.1 12.4-15 16.6C14.1 40.3 9 35 9 27.9V11.8L24 3.5Z"/><path class="northstar-face" d="M24 8.5 34.5 14.3v13.1c0 5.1-3.8 9.3-10.5 12.5-6.7-3.2-10.5-7.4-10.5-12.5V14.3L24 8.5Z"/><path class="northstar-brow" d="M16.5 19.2 21 17.8m6 0 4.5 1.4"/><rect class="northstar-eye" x="16.3" y="21" width="5.5" height="7.2" rx="2.75"/><rect class="northstar-eye" x="26.2" y="21" width="5.5" height="7.2" rx="2.75"/><circle class="northstar-glint" cx="18.1" cy="23.1" r=".8"/><circle class="northstar-glint" cx="28" cy="23.1" r=".8"/><path class="northstar-cheek" d="M13.8 29.7 16 31m18.2-1.3L32 31"/></svg>';
     const identity=document.createElement("span");identity.className="message-agent-avatar";identity.append(avatar,name);
     meta.append(identity,time);
    }else meta.append(name,time);
