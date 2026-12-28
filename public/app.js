@@ -43,6 +43,7 @@
   const conversationHistory = [];
   let pendingController = null;
   let supportSession = null;
+  let supportSessionPromise = null;
   let currentMode = "ai";
   let supportSocket = null;
   let reconnectAttempt = 0;
@@ -266,22 +267,26 @@
     });
   }
 
-  async function ensureSupportSession() {
-    try {
-      let stored = null;
-      try { stored = JSON.parse(localStorage.getItem("remotevm-support-session") || "null"); } catch {}
-      const session = await supportApi("/api/support/session", stored || {});
-      saveSupportSession(session);
-      currentMode = session.mode === "human" ? "human" : "ai";
-      updateModeUi();
-      if (currentMode === "human") {
-        welcome.hidden = true;
-        renderSupportMessages(session.messages);
-        connectHumanSocket();
+  function ensureSupportSession() {
+    if (supportSessionPromise) return supportSessionPromise;
+    supportSessionPromise = (async () => {
+      try {
+        let stored = null;
+        try { stored = JSON.parse(localStorage.getItem("remotevm-support-session") || "null"); } catch {}
+        const session = await supportApi("/api/support/session", stored || {});
+        saveSupportSession(session);
+        currentMode = session.mode === "human" ? "human" : "ai";
+        updateModeUi();
+        if (currentMode === "human") {
+          welcome.hidden = true;
+          renderSupportMessages(session.messages);
+          connectHumanSocket();
+        }
+      } catch {
+        setState("error", "راه‌اندازی نشست پشتیبانی انجام نشد.");
       }
-    } catch {
-      setState("error", "راه‌اندازی نشست پشتیبانی انجام نشد.");
-    }
+    })();
+    return supportSessionPromise;
   }
 
 let isConnectingSocket = false;
@@ -392,6 +397,7 @@ let isConnectingSocket = false;
   }
 
   async function switchToHuman() {
+    await ensureSupportSession();
     if (!supportSession) return;
     if (supportSession.has_human_support) {
       try {
@@ -440,6 +446,7 @@ let isConnectingSocket = false;
   }
 
   async function switchToAi() {
+    await ensureSupportSession();
     if (!supportSession) return;
     try {
       await supportApi("/api/support/mode", { ...supportSession, mode: "ai" });
@@ -525,6 +532,23 @@ let isConnectingSocket = false;
 
   updateNetworkState();
   updateComposer();
-  ensureSupportSession();
+
+  if (embedMode && parentOrigin) {
+    window.addEventListener("message", event => {
+      const data = event.data;
+      if (
+        event.origin !== parentOrigin ||
+        event.source !== window.parent ||
+        !data || typeof data !== "object" ||
+        data.channel !== "remotevm-support" ||
+        data.version !== 1 ||
+        data.type !== "ACTIVATE"
+      ) return;
+      ensureSupportSession().finally(() => notifyParent("ACTIVATED"));
+    });
+  } else {
+    ensureSupportSession();
+  }
+
   notifyParent("READY");
 })();
