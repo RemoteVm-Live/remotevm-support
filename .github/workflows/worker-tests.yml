@@ -12,7 +12,6 @@ on:
       - feat/human-support-telegram-websocket
       - feat/smart-support-launcher-notifications
       - feat/support-widget-visual-preview
-      - perf/background-widget-preload
 
 concurrency:
   group: worker-tests-${{ github.ref }}
