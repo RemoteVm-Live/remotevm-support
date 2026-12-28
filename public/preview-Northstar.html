@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f7f6">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="پیش‌نمایش مستقل پوسته سازمانی Northstar برای ویجت پشتیبانی RemoteVM">
+<title>Northstar — پیش‌نمایش پوسته پشتیبانی RemoteVM</title>
+<style>
+:root{
+  color-scheme:light;
+  --page:#f5f7f6;--surface:#fff;--surface-soft:#f7faf9;--surface-tint:#eef6f4;
+  --ink:#172c2b;--ink-2:#425956;--muted:#738582;--line:#e2eae7;
+  --accent:#087e76;--accent-strong:#06665f;--accent-soft:#e5f3f0;
+  --success:#23845e;--warning:#a66c1c;--danger:#b34e4e;
+  --radius-sm:9px;--radius-md:14px;--radius-lg:20px;--radius-xl:26px;
+  --shadow-panel:0 24px 70px rgba(23,48,44,.16),0 3px 10px rgba(23,48,44,.06);
+  --font:Tahoma,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:var(--font);color:var(--ink)}
+body{min-height:100vh;background:var(--page)}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid rgba(8,126,118,.28);outline-offset:2px}
+a{color:inherit}
+[hidden]{display:none!important}
+.sitebar{height:76px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.82)}
+.sitebar-inner{width:min(1160px,calc(100% - 48px));height:100%;margin:auto;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none}
+.brand-symbol{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:var(--accent);color:#fff}
+.brand-symbol svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.brand-name{font-size:15px;font-weight:800;letter-spacing:-.3px}
+.brand-caption{margin-top:3px;color:var(--muted);font-size:9px}
+.site-meta{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:11px}
+.site-meta-dot{width:7px;height:7px;border-radius:50%;background:#d5a04e}
+main{width:min(1160px,calc(100% - 48px));margin:auto}
+.intro{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(340px,.98fr);gap:70px;align-items:center;padding:76px 0 72px}
+.intro-copy{max-width:560px}
+.kicker{display:flex;align-items:center;gap:10px;color:var(--accent);font-size:10px;font-weight:700;letter-spacing:.1em}
+.kicker:before{content:"";width:25px;height:1px;background:var(--accent)}
+h1{margin:19px 0 16px;font-size:clamp(34px,4.8vw,54px);line-height:1.45;letter-spacing:-1.5px}
+h1 span{color:var(--accent)}
+.lead{max-width:500px;margin:0;color:var(--ink-2);font-size:14px;line-height:2.15}
+.value-list{display:grid;gap:15px;margin:31px 0 0;padding:0;list-style:none}
+.value-list li{display:flex;align-items:flex-start;gap:12px;color:#405753;font-size:12px;line-height:1.9}
+.value-icon{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border:1px solid #d7e9e4;border-radius:9px;background:#fff;color:var(--accent)}
+.value-icon svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.demo-callout{display:inline-flex;align-items:center;gap:9px;margin-top:31px;padding:10px 13px;border:1px solid #eadfc9;border-radius:10px;background:#fffaf1;color:#7d6239;font-size:10px;line-height:1.8}
+.demo-callout svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7}
+.visual{position:relative;min-height:430px;display:grid;place-items:center}
+.visual:before{content:"";position:absolute;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(8,126,118,.10),transparent 68%)}
+.browser{position:relative;width:min(100%,470px);padding:12px;border:1px solid #dce7e3;border-radius:18px;background:#fff;box-shadow:0 28px 70px rgba(27,59,53,.10)}
+.browser-top{height:27px;display:flex;align-items:center;gap:6px;padding:0 5px 10px}
+.browser-top i{width:6px;height:6px;border-radius:50%;background:#d9e2df}
+.browser-address{height:21px;flex:1;margin-inline:8px;padding:4px 10px;border-radius:6px;background:#f5f8f7;color:#9aa9a5;font-size:8px;text-align:left;direction:ltr}
+.browser-body{min-height:295px;padding:29px 27px;border:1px solid #edf1ef;border-radius:11px;background:linear-gradient(145deg,#fbfdfc,#f5f8f7)}
+.browser-overline{color:#8b9b96;font-size:8px;letter-spacing:.13em}
+.browser-title{max-width:260px;margin:13px 0 10px;font-size:21px;line-height:1.7}
+.browser-text{max-width:290px;color:#82918d;font-size:10px;line-height:2}
+.browser-lines{display:grid;gap:8px;margin-top:27px;max-width:290px}
+.browser-lines span{height:7px;border-radius:5px;background:#e7eeeb}
+.browser-lines span:nth-child(2){width:82%}.browser-lines span:nth-child(3){width:57%}
+.browser-caption{padding:12px 5px 1px;color:#96a39f;font-size:9px;text-align:center}
+.footer{padding:19px 0 25px;border-top:1px solid var(--line);color:#94a29e;font-size:9px}
+.footer-inner{width:min(1160px,calc(100% - 48px));margin:auto;display:flex;justify-content:space-between;gap:15px}
+.launcher{position:fixed;z-index:40;right:26px;bottom:25px;width:60px;height:60px;display:grid;place-items:center;border:0;border-radius:18px;background:var(--accent);color:white;box-shadow:0 10px 25px rgba(8,126,118,.25);transition:transform .18s,background .18s,box-shadow .18s}
+.launcher:hover{transform:translateY(-3px);background:var(--accent-strong);box-shadow:0 14px 28px rgba(8,126,118,.29)}
+.launcher svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.launcher-label{position:absolute;right:70px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink-2);font-size:10px;white-space:nowrap;opacity:0;transform:translateX(5px);transition:.18s;pointer-events:none;box-shadow:0 4px 14px rgba(20,40,35,.08)}
+.launcher:hover .launcher-label,.launcher:focus-visible .launcher-label{opacity:1;transform:none}
+.chat-window{position:fixed;z-index:39;right:26px;bottom:100px;width:min(410px,calc(100vw - 32px));height:min(680px,calc(100dvh - 124px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #dce7e3;border-radius:20px;background:var(--surface);box-shadow:var(--shadow-panel);transform-origin:bottom right;animation:window-in .2s ease-out}
+@keyframes window-in{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+.chat-head{min-height:76px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);background:#fff}
+.agent{display:flex;align-items:center;gap:11px;min-width:0}
+.agent-avatar{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border-radius:12px;background:var(--accent-soft);color:var(--accent)}
+.agent-avatar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.agent-info{min-width:0;display:grid;gap:5px}
+.agent-info strong{font-size:12px}
+.agent-status{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:9px}
+.presence{width:6px;height:6px;border-radius:50%;background:var(--success)}
+.head-actions{display:flex;align-items:center;gap:6px}
+.head-status{padding:6px 8px;border:1px solid #e0ece7;border-radius:7px;background:#f8fbf9;color:var(--success);font-size:8px;white-space:nowrap}
+.icon-btn{width:31px;height:31px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:#fff;color:#6f817b}
+.icon-btn:hover{background:var(--surface-soft);color:var(--ink)}
+.icon-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.demo-ribbon{padding:7px 14px;border-bottom:1px solid #e9eee9;background:#f8faf8;color:#778781;font-size:9px;text-align:center}
+.mode-tabs{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:#fff}
+.mode-tab{flex:1;min-height:34px;border:1px solid transparent;border-radius:8px;background:transparent;color:#7d8b87;font-size:10px}
+.mode-tab[aria-pressed=true]{border-color:#cfe4de;background:var(--accent-soft);color:var(--accent-strong);font-weight:700}
+.chat-body{flex:1;min-height:0;overflow:auto;padding:16px 15px 12px;background:#fff;scrollbar-width:thin;scrollbar-color:#d9e4df transparent}
+.welcome-box{padding:7px 0 13px;text-align:center}
+.welcome-mark{width:48px;height:48px;margin:0 auto 12px;display:grid;place-items:center;border:1px solid #d9ebe5;border-radius:15px;background:#f2f8f6;color:var(--accent)}
+.welcome-mark svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.welcome-box h2{margin:0 0 6px;font-size:15px}
+.welcome-box p{max-width:285px;margin:0 auto;color:var(--muted);font-size:10px;line-height:1.9}
+.quick-actions{display:grid;gap:7px;margin-top:17px}
+.quick-action{min-height:39px;padding:8px 11px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#435650;font-size:10px;text-align:right;transition:border-color .15s,background .15s}
+.quick-action:hover{border-color:#a8cec3;background:#f8fcfa}
+.quick-action span:last-child{color:var(--accent);font-size:14px}
+.messages{display:grid;gap:13px}
+.message{max-width:90%;display:grid;gap:5px}
+.message.user{justify-self:start}
+.message.bot,.message.operator,.message.system{justify-self:end}
+.message-meta{color:#899791;font-size:8px}
+.bubble{padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:#f8faf9;color:#344943;font-size:10px;line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere}
+.message.user .bubble{border-color:#d9e9e5;border-bottom-right-radius:4px;background:#edf6f3;color:#294740}
+.message.bot .bubble{border-bottom-left-radius:4px}
+.message.operator .bubble{border-color:#d4e8df;border-bottom-left-radius:4px;background:#f0f8f4}
+.message.system .bubble{border-color:#f0e2c9;background:#fffaf1;color:#7b613a}
+.product-card{margin-top:8px;padding:11px;border:1px solid #dcebe5;border-radius:11px;background:#fbfdfc}
+.product-card-top{display:flex;align-items:center;gap:10px}
+.product-icon{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;border-radius:9px;background:#eaf4f0;color:var(--accent)}
+.product-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.product-card strong{display:block;margin-bottom:4px;font-size:10px}
+.product-card p{margin:0;color:#71817b;font-size:8px;line-height:1.8}
+.product-card a{display:inline-flex;margin-top:9px;color:var(--accent);font-size:9px;text-decoration:none}
+.product-card a:hover{text-decoration:underline}
+.composer-area{padding:9px 13px 10px;border-top:1px solid var(--line);background:#fff}
+.composer{padding:9px 10px 7px;border:1px solid #dce7e2;border-radius:12px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.composer:focus-within{border-color:#80b9aa;box-shadow:0 0 0 3px rgba(8,126,118,.07)}
+.composer textarea{width:100%;min-height:31px;max-height:76px;resize:none;border:0;outline:0;background:transparent;color:var(--ink);font-size:10px;line-height:1.8}
+.composer textarea::placeholder{color:#a2afaa}
+.composer textarea:focus-visible{outline:0}
+.composer-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px}
+.composer-hint{color:#9aa7a2;font-size:8px}
+.send{min-width:61px;min-height:29px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:8px;background:var(--accent);color:white;font-size:9px}
+.send:hover:not(:disabled){background:var(--accent-strong)}
+.send:disabled{opacity:.42;cursor:not-allowed}
+.send svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chat-foot{min-height:30px;display:flex;align-items:center;justify-content:center;gap:7px;background:#fff;color:#9ba7a2;font-size:8px}
+.chat-foot span:nth-child(2){color:#c0cdc7}
+.toast{position:absolute;left:14px;top:85px;z-index:2;padding:7px 9px;border:1px solid #f0d6d3;border-radius:8px;background:#fff8f7;color:var(--danger);font-size:9px}
+.state-tools{display:flex;gap:7px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);background:#fbfcfb}
+.state-tools label{color:#899791;font-size:8px}
+.state-tools select{min-height:27px;padding:2px 7px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#53645e;font-size:9px}
+@media(max-width:760px){.intro{grid-template-columns:1fr;gap:28px;padding:54px 0 55px}.intro-copy{max-width:650px}.visual{min-height:330px}.browser{max-width:470px}.browser-body{min-height:245px}}
+@media(max-width:600px){
+ .sitebar{height:65px}.sitebar-inner,main,.footer-inner{width:calc(100% - 32px)}
+ .site-meta{font-size:9px}.intro{padding:42px 0 48px;gap:20px}h1{font-size:36px}.lead{font-size:12px}
+ .value-list{gap:11px;margin-top:23px}.visual{min-height:270px}.browser-body{min-height:220px;padding:23px 19px}
+ .footer-inner{flex-direction:column;gap:7px}
+ .launcher{right:16px;bottom:16px;width:56px;height:56px;border-radius:16px}
+ .chat-window{inset:0;width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;animation:none}
+ .chat-head{min-height:68px;padding:11px 13px}.head-status{display:none}
+ .chat-body{padding:14px 13px 10px}.mode-tabs{padding:8px 12px}
+ .composer-area{padding:8px 11px}.chat-foot{min-height:27px}
+}
+@media(max-width:360px){.agent-info strong{font-size:10px}.agent-status{font-size:8px}.icon-btn{width:29px;height:29px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<header class="sitebar">
+ <div class="sitebar-inner">
+  <a class="brand" href="#" aria-label="RemoteVM">
+   <span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.1 9l5.4 2.1-5.4 2.1-2.1 5.3-2.1-5.3-5.4-2.1L9.9 9 12 3.5Z"/><path d="m19 3 .7 1.8 1.8.7-1.8.7L19 8l-.7-1.8-1.8-.7 1.8-.7L19 3Z"/></svg></span>
+   <span><span class="brand-name">RemoteVM</span><span class="brand-caption">Support experience</span></span>
+  </a>
+  <div class="site-meta"><span class="site-meta-dot" aria-hidden="true"></span><span>پیش‌نمایش پوسته Northstar</span></div>
+ </div>
+</header>
+<main>
+ <section class="intro">
+  <div class="intro-copy">
+   <div class="kicker">NORTHSTAR · ENTERPRISE SUPPORT</div>
+   <h1>پشتیبانی حرفه‌ای،<br><span>بدون پیچیدگی.</span></h1>
+   <p class="lead">Northstar یک تجربه پشتیبانی آرام و سازمانی است؛ با ساختار روشن، وضعیت پاسخ‌گویی قابل‌فهم و مسیر کوتاه برای رسیدن به راه‌حل.</p>
+   <ul class="value-list">
+    <li><span class="value-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><span>تفکیک واضح پشتیبانی هوشمند و ارتباط با کارشناس</span></li>
+    <li><span class="value-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span><span>نمایش وضعیت حضور و انتظار، بدون ابهام در روند گفتگو</span></li>
+    <li><span class="value-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h5"/></svg></span><span>پاسخ‌ها و کارت‌های محصول در قالبی خوانا و یکپارچه</span></li>
+   </ul>
+   <div class="demo-callout"><svg viewBox="0 0 24 24"><path d="M12 3 3.5 19h17L12 3Zm0 6v5m0 3v.2"/></svg><span>این صفحه دمو است؛ پاسخ‌ها شبیه‌سازی می‌شوند و به سرویس واقعی متصل نیستند.</span></div>
+  </div>
+  <aside class="visual" aria-label="نمونه نمای محیط وب">
+   <div class="browser">
+    <div class="browser-top" aria-hidden="true"><i></i><i></i><i></i><div class="browser-address">remotevm.ir</div></div>
+    <div class="browser-body">
+     <div class="browser-overline">REMOTEVM WORKSPACE</div>
+     <div class="browser-title">همه ابزارهای ارتباط تصویری، در یک فضای کاری.</div>
+     <div class="browser-text">فضای کاری خود را مدیریت کنید، جلسه بسازید و با اطمینان با تیم و مخاطبان خود در ارتباط باشید.</div>
+     <div class="browser-lines" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+    <div class="browser-caption">برای مشاهده تجربه Northstar، دکمه پشتیبانی را انتخاب کنید.</div>
+   </div>
+  </aside>
+ </section>
+</main>
+<footer class="footer"><div class="footer-inner"><span>REMOTEVM · NORTHSTAR THEME PREVIEW</span><span>نسخه نمایشی مستقل · بدون اتصال به API</span></div></footer>
+
+<button class="launcher" id="launcher" type="button" aria-label="باز کردن پشتیبانی" aria-haspopup="dialog" aria-expanded="false" aria-controls="chat-window">
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.8A2.8 2.8 0 0 1 6.8 3h10.4A2.8 2.8 0 0 1 20 5.8v7.4a2.8 2.8 0 0 1-2.8 2.8H10l-5.5 4v-5.5A2.8 2.8 0 0 1 4 12.4V5.8Z"/><path d="M8 9h8M8 12h5"/></svg>
+ <span class="launcher-label">پشتیبانی</span>
+</button>
+
+<section class="chat-window" id="chat-window" role="dialog" aria-modal="true" aria-labelledby="chat-title" hidden>
+ <header class="chat-head">
+  <div class="agent">
+   <div class="agent-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.1 9l5.4 2.1-5.4 2.1-2.1 5.3-2.1-5.3-5.4-2.1L9.9 9 12 3.5Z"/></svg></div>
+   <div class="agent-info"><strong id="chat-title">پشتیبانی RemoteVM</strong><span class="agent-status"><i class="presence" id="presence-dot"></i><span id="presence-text">پاسخ‌گویی آنلاین · دموی نمایشی</span></span></div>
+  </div>
+  <div class="head-actions"><span class="head-status" id="head-status">آماده پاسخ‌گویی</span><button class="icon-btn" id="close-chat" type="button" aria-label="بستن گفتگو" title="بستن"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+ </header>
+ <div class="demo-ribbon">محیط نمایشی · پیام‌ها به پشتیبانی واقعی ارسال نمی‌شوند</div>
+ <nav class="mode-tabs" aria-label="انتخاب مسیر پشتیبانی">
+  <button class="mode-tab" id="mode-ai" type="button" aria-pressed="true">پشتیبانی هوشمند</button>
+  <button class="mode-tab" id="mode-human" type="button" aria-pressed="false">گفتگو با کارشناس</button>
+ </nav>
+ <div class="state-tools"><label for="demo-state">نمایش وضعیت:</label><select id="demo-state"><option value="ready">آماده پاسخ‌گویی</option><option value="waiting">در انتظار کارشناس</option><option value="error">خطای اتصال (نمونه)</option></select></div>
+ <div class="chat-body" id="chat-body">
+  <div class="welcome-box" id="welcome-box">
+   <div class="welcome-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.1 9l5.4 2.1-5.4 2.1-2.1 5.3-2.1-5.3-5.4-2.1L9.9 9 12 3.5Z"/></svg></div>
+   <h2>چطور می‌توانیم کمک کنیم؟</h2>
+   <p>موضوع خود را انتخاب کنید یا پرسش‌تان را بنویسید. برای شروع چند مسیر پیشنهادی آماده کرده‌ایم.</p>
+   <div class="quick-actions">
+    <button class="quick-action" type="button" data-question="چطور یک اتاق جدید بسازم؟"><span>ساخت اتاق و شروع جلسه</span><span>←</span></button>
+    <button class="quick-action" type="button" data-question="برای استفاده از OBS چه مراحلی لازم است؟"><span>اتصال به OBS Studio</span><span>←</span></button>
+    <button class="quick-action" type="button" data-question="چه عواملی روی کیفیت انتقال تصویر اثر دارند؟"><span>کیفیت انتقال تصویر</span><span>←</span></button>
+   </div>
+  </div>
+  <div class="messages" id="messages" aria-live="polite"></div>
+ </div>
+ <div class="composer-area">
+  <form class="composer" id="composer">
+   <label class="sr-only" for="message-input">متن پیام</label>
+   <textarea id="message-input" rows="1" maxlength="1000" placeholder="پیام خود را بنویسید..." autocomplete="off"></textarea>
+   <div class="composer-bottom"><span class="composer-hint" id="composer-hint">پاسخ نمایشی · حداکثر ۱۰۰۰ نویسه</span><button class="send" id="send" type="submit" disabled><span>ارسال</span><svg viewBox="0 0 24 24"><path d="m4 4 16 8-16 8 3-8-3-8Zm3 8h13"/></svg></button></div>
+  </form>
+ </div>
+ <footer class="chat-foot"><span>RemoteVM Support</span><span>·</span><span>Northstar</span></footer>
+</section>
+<script>
+(() => {
+ "use strict";
+ const launcher=document.getElementById("launcher");
+ const panel=document.getElementById("chat-window");
+ const close=document.getElementById("close-chat");
+ const input=document.getElementById("message-input");
+ const form=document.getElementById("composer");
+ const send=document.getElementById("send");
+ const messages=document.getElementById("messages");
+ const welcome=document.getElementById("welcome-box");
+ const aiTab=document.getElementById("mode-ai");
+ const humanTab=document.getElementById("mode-human");
+ const stateSelect=document.getElementById("demo-state");
+ const presenceText=document.getElementById("presence-text");
+ const presenceDot=document.getElementById("presence-dot");
+ const headStatus=document.getElementById("head-status");
+ const composerHint=document.getElementById("composer-hint");
+ let mode="ai";
+ let lastFocus=null;
+ const answers=[
+  {match:/اتاق|جلسه|ساخت/,reply:"برای ساخت اتاق، از صفحه اصلی گزینه «ایجاد اتاق» را انتخاب کنید. پس از تعیین نام اتاق، لینک ورود در اختیار شما قرار می‌گیرد و می‌توانید آن را برای مهمان‌ها ارسال کنید."},
+  {match:/obs|استودیو/,reply:"در OBS Studio یک Browser Source اضافه کنید و لینک اختصاصی انتقال تصویر را در قسمت URL قرار دهید. اندازه منبع را متناسب با صحنه تنظیم کنید. این پاسخ صرفاً نمونه‌ای از محتوای راهنمایی است."},
+  {match:/کیفیت|تصویر|سرعت/,reply:"کیفیت نهایی به پهنای باند، پایداری شبکه و تنظیمات فرستنده بستگی دارد. برای عیب‌یابی، ابتدا اتصال شبکه و سپس وضوح و نرخ فریم انتخاب‌شده را بررسی کنید."}
+ ];
+ function openPanel(){
+  lastFocus=document.activeElement;
+  panel.hidden=false;
+  launcher.setAttribute("aria-expanded","true");
+  close.focus();
+ }
+ function closePanel(){
+  panel.hidden=true;
+  launcher.setAttribute("aria-expanded","false");
+  launcher.focus();
+ }
+ launcher.addEventListener("click",openPanel);
+ close.addEventListener("click",closePanel);
+ document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!panel.hidden){closePanel();return;}
+  if(e.key==="Tab"&&!panel.hidden){
+   const items=[...panel.querySelectorAll("button:not(:disabled),textarea,select")].filter(el=>el.offsetParent!==null);
+   if(!items.length)return;
+   const first=items[0],last=items[items.length-1];
+   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  }
+ });
+ function setMode(next){
+  mode=next;
+  aiTab.setAttribute("aria-pressed",String(mode==="ai"));
+  humanTab.setAttribute("aria-pressed",String(mode==="human"));
+  aiTab.textContent="پشتیبانی هوشمند";
+  humanTab.textContent="گفتگو با کارشناس";
+  composerHint.textContent=mode==="human"?"دموی مسیر ارتباط با کارشناس":"پاسخ نمایشی · حداکثر ۱۰۰۰ نویسه";
+  presenceText.textContent=mode==="human"?"کارشناس در دسترس · دموی نمایشی":"پاسخ‌گویی آنلاین · دموی نمایشی";
+  headStatus.textContent=mode==="human"?"مسیر کارشناس":"آماده پاسخ‌گویی";
+  presenceDot.style.background=mode==="human"?"#23845e":"#23845e";
+  if(mode==="human"&&!messages.dataset.humanIntro){
+   addMessage("system","در این پیش‌نمایش، مسیر کارشناس شبیه‌سازی شده است؛ پیام به اپراتور واقعی ارسال نمی‌شود.","اطلاع‌رسانی");
+   messages.dataset.humanIntro="1";
+  }
+  input.placeholder=mode==="human"?"پیام خود را برای کارشناس بنویسید...":"پیام خود را بنویسید...";
+ }
+ aiTab.addEventListener("click",()=>setMode("ai"));
+ humanTab.addEventListener("click",()=>setMode("human"));
+ function addMessage(kind,text,label){
+  welcome.hidden=true;
+  const article=document.createElement("article");
+  article.className="message "+kind;
+  const meta=document.createElement("span");
+  meta.className="message-meta";meta.textContent=label;
+  const bubble=document.createElement("div");
+  bubble.className="bubble";bubble.textContent=text;
+  article.append(meta,bubble);
+  messages.append(article);
+  document.getElementById("chat-body").scrollTop=document.getElementById("chat-body").scrollHeight;
+ }
+ function addProductCard(parent){
+  const card=document.createElement("div");card.className="product-card";
+  const top=document.createElement("div");top.className="product-card-top";
+  top.innerHTML='<span class="product-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="12" rx="2"/><path d="M8 20h8m-4-3.5V20M7 8h10M7 11h6"/></svg></span>';
+  const text=document.createElement("div");
+  const title=document.createElement("strong");title.textContent="راهنمای راه‌اندازی RemoteVM";
+  const desc=document.createElement("p");desc.textContent="مراحل شروع کار، ایجاد اتاق و اتصال ابزارهای جانبی.";
+  text.append(title,desc);top.append(text);card.append(top);
+  const link=document.createElement("a");link.href="#";link.textContent="مشاهده راهنمای نمونه";link.addEventListener("click",e=>e.preventDefault());card.append(link);
+  parent.append(card);
+ }
+ function answerFor(message){
+  const found=answers.find(item=>item.match.test(message));
+  return found?found.reply:"برای بررسی دقیق‌تر، لطفاً بگویید از کدام بخش RemoteVM استفاده می‌کنید و در چه مرحله‌ای به مشکل برخورده‌اید. این پاسخ در حالت دمو تولید شده است.";
+ }
+ function submitMessage(message){
+  const clean=message.trim();if(!clean)return;
+  addMessage("user",clean,"شما");
+  input.value="";send.disabled=true;
+  window.setTimeout(()=>{
+   if(stateSelect.value==="error"){
+    addMessage("system","در حال حاضر امکان برقراری ارتباط وجود ندارد. اتصال شبکه را بررسی کنید و دوباره تلاش کنید.","خطای نمونه");
+    headStatus.textContent="نیازمند بررسی";
+    return;
+   }
+   if(mode==="human"){
+    addMessage("operator","پیام شما در صف گفتگوی نمایشی ثبت شد. در نسخه متصل، این بخش به کارشناس پشتیبانی ارجاع داده می‌شود.","کارشناس پشتیبانی · نمونه");
+   }else{
+    addMessage("bot",answerFor(clean),"دستیار RemoteVM · پاسخ نمونه");
+    if(/راهنما|محصول|اتصال/.test(clean)){
+     const last=messages.lastElementChild;
+     if(last)addProductCard(last);
+    }
+   }
+   document.getElementById("chat-body").scrollTop=document.getElementById("chat-body").scrollHeight;
+  },450);
+ }
+ form.addEventListener("submit",e=>{e.preventDefault();submitMessage(input.value);});
+ input.addEventListener("input",()=>{send.disabled=!input.value.trim();input.style.height="auto";input.style.height=Math.min(input.scrollHeight,76)+"px";});
+ document.querySelectorAll("[data-question]").forEach(button=>button.addEventListener("click",()=>{submitMessage(button.dataset.question);}));
+ stateSelect.addEventListener("change",()=>{
+  const value=stateSelect.value;
+  if(value==="waiting"){
+   presenceText.textContent="در انتظار کارشناس · نمونه";
+   presenceDot.style.background="#c18a36";
+   headStatus.textContent="در صف انتظار";
+   addMessage("system","درخواست شما در صف انتظار قرار گرفته است. این وضعیت صرفاً برای نمایش طراحی شده است.","وضعیت نمونه");
+  }else if(value==="error"){
+   presenceText.textContent="اتصال برقرار نیست · نمونه";
+   presenceDot.style.background="#b34e4e";
+   headStatus.textContent="خطای اتصال";
+   addMessage("system","اتصال نمونه غیرفعال شد. با ارسال پیام بعدی، حالت خطا نمایش داده می‌شود.","خطای نمونه");
+  }else{
+   presenceText.textContent=mode==="human"?"کارشناس در دسترس · دموی نمایشی":"پاسخ‌گویی آنلاین · دموی نمایشی";
+   presenceDot.style.background="#23845e";
+   headStatus.textContent=mode==="human"?"مسیر کارشناس":"آماده پاسخ‌گویی";
+   addMessage("system","وضعیت دمو به حالت آماده پاسخ‌گویی بازگشت.","اطلاع‌رسانی");
+  }
+ });
+})();
+</script>
+</body>
+</html>
