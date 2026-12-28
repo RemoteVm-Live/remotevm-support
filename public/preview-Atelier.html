@@ -120,11 +120,15 @@ h1 span{color:var(--blue)}
 .chat-window.is-human .avatar{background:linear-gradient(145deg,#fff1e6,#ffe1cc);border-color:#f5d5c1}
 .chat-window.is-human .avatar-shell{fill:#df9569;stroke:#b96e49}
 .chat-window.is-human .avatar-lid{fill:#df9569}
-.launcher{position:absolute;z-index:2;bottom:5px;right:calc(50% - 31px);width:62px;height:62px;border:0;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;box-shadow:0 12px 28px rgba(23,27,43,.24),0 0 0 7px rgba(255,255,255,.72);transition:transform .2s,box-shadow .2s,background .2s}
-.launcher:hover{transform:translateY(-3px) scale(1.03);background:#27314f;box-shadow:0 16px 34px rgba(23,27,43,.28),0 0 0 8px rgba(255,255,255,.82)}
-.launcher svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-.launcher-label{position:absolute;right:74px;white-space:nowrap;background:#fff;color:var(--ink-2);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:10px;font-weight:700;box-shadow:0 5px 18px rgba(30,39,77,.08);opacity:0;transform:translateX(5px);transition:.18s;pointer-events:none}
-.launcher:hover .launcher-label,.launcher:focus-visible .launcher-label{opacity:1;transform:none}
+.launcher{position:fixed;z-index:40;right:28px;bottom:26px;width:64px;height:64px;padding:0;border:1px solid rgba(153,151,255,.58);border-radius:50%;background:radial-gradient(circle at 34% 22%,#31335f 0,#202844 66%,#192333 100%);color:#fff;display:grid;place-items:center;box-shadow:0 12px 30px rgba(14,30,55,.28),inset 0 1px rgba(255,255,255,.18);transition:transform .2s,box-shadow .2s,opacity .18s,visibility .18s}
+.launcher:hover{transform:translateY(-3px);box-shadow:0 17px 35px rgba(14,30,55,.34),0 0 0 4px rgba(125,120,242,.12)}
+.launcher .launcher-avatar{width:43px;height:43px;border-radius:50%;border-color:rgba(255,255,255,.42);background:linear-gradient(145deg,#a7a2ff,#7774e8 65%,#514fc0);box-shadow:inset 0 1px rgba(255,255,255,.35)}
+.launcher .avatar-shell{fill:#a7a2ff;stroke:#7774e8}
+.launcher .avatar-face{fill:#41418e;stroke:#34377f}
+.launcher .avatar-lid{fill:#a7a2ff}
+.launcher-label{position:absolute;right:72px;padding:8px 11px;border:1px solid #e2e6f0;border-radius:8px;background:#fff;color:#4b536b;font-size:9px;white-space:nowrap;box-shadow:0 5px 15px rgba(20,30,55,.08);opacity:0;transform:translateX(5px);transition:opacity .18s,transform .18s;pointer-events:none}
+.launcher:hover .launcher-label,.launcher:focus-visible .launcher-label{opacity:1;transform:translateX(0)}
+.launcher[hidden]{display:none}
 .toast{position:absolute;z-index:4;top:18px;left:50%;transform:translate(-50%,-12px);background:#202943;color:#fff;border-radius:10px;padding:9px 13px;font-size:10px;box-shadow:0 8px 24px rgba(20,30,60,.2);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .footer-line{max-width:1000px;margin:38px auto 0;padding-top:18px;border-top:1px solid #e5e7ef;display:flex;align-items:center;justify-content:space-between;color:#9ba0b0;font-size:9px}
@@ -144,7 +148,8 @@ h1 span{color:var(--blue)}
  .chat-window{width:min(100%,390px);height:min(690px,calc(100svh - 110px));min-height:550px;border-radius:22px}
  .chat-head{padding:16px 15px 13px}.chat-body{padding:16px 13px}
  .chat-foot{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
- .launcher{bottom:-12px;right:calc(50% - 28px);width:56px;height:56px}
+ .launcher{right:18px;bottom:18px;width:60px;height:60px}
+ .launcher .launcher-avatar{width:41px;height:41px}
  .launcher-label{display:none}
  .stage-copy{padding:22px 5px}.footer-line{margin-top:22px;padding:15px 4px;gap:12px}
 }
@@ -228,7 +233,12 @@ h1 span{color:var(--blue)}
       <div class="composer-meta"><span class="secure"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>گفت‌وگوی امن</span><span>پیش‌نمایش تعاملی · RemoteVM</span></div>
      </footer>
     </section>
-    <button class="launcher" id="launcher" type="button" aria-label="باز و بسته کردن پیش‌نمایش گفتگو" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg><span class="launcher-label">گفتگو با پشتیبانی</span></button>
+    <button class="launcher" id="launcher" type="button" aria-label="باز و بسته کردن گفتگوی پشتیبانی" aria-haspopup="dialog" aria-expanded="true" aria-controls="chat-window">
+ <span class="avatar launcher-avatar" aria-hidden="true">
+  <svg viewBox="0 0 48 48" focusable="false"><path class="avatar-shell" d="M24 3.5 39 11.8v16.1c0 7.1-5.1 12.4-15 16.6C14.1 40.3 9 35 9 27.9V11.8L24 3.5Z"/><path class="avatar-face" d="M24 8.5 34.5 14.3v13.1c0 5.1-3.8 9.3-10.5 12.5-6.7-3.2-10.5-7.4-10.5-12.5V14.3L24 8.5Z"/><rect class="avatar-eye" x="16.3" y="21" width="5.5" height="7.2" rx="2.75"/><rect class="avatar-eye" x="26.2" y="21" width="5.5" height="7.2" rx="2.75"/><rect class="avatar-lid" x="16.3" y="21" width="5.5" height="7.2" rx="2.75"/><rect class="avatar-lid" x="26.2" y="21" width="5.5" height="7.2" rx="2.75"/></svg>
+ </span>
+ <span class="launcher-label">گفتگو با پشتیبانی</span>
+</button>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
    </div>
   </section>
