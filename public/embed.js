@@ -166,7 +166,11 @@
   let preloadState = "idle";
   let preloadTimer = 0;
   let idleCallbackId = 0;
-  const PRELOAD_DELAY_MS = 30000;
+  const PRELOAD_DELAY_MS = 15000;
+  const ACTIVATION_RETRY_DELAY_MS = 750;
+  const MAX_ACTIVATION_ATTEMPTS = 8;
+  let activationRetryTimer = 0;
+  let activationAttempts = 0;
   const unreadSequences = new Set();
 
   function setLauncherOpen(open) {
@@ -240,7 +244,11 @@
     createdFrame.hidden = !visible;
     createdFrame.src = supportOrigin + "/?embed=1&parentOrigin=" + encodeURIComponent(parentOrigin);
     createdFrame.addEventListener("load", () => {
-      if (frame === createdFrame && isOpen) createdFrame.focus();
+      if (frame !== createdFrame) return;
+      frameReady = true;
+      if (preloadState === "loading") preloadState = "ready";
+      if (isOpen) createdFrame.focus();
+      sendActivationIfReady();
     });
     createdFrame.addEventListener("error", () => {
       if (frame !== createdFrame) return;
@@ -251,21 +259,46 @@
     return createdFrame;
   }
 
+  function clearActivationRetry() {
+    if (activationRetryTimer) {
+      window.clearTimeout(activationRetryTimer);
+      activationRetryTimer = 0;
+    }
+  }
+
+  function scheduleActivationRetry() {
+    clearActivationRetry();
+    if (!isOpen || !activationRequested || activationAttempts >= MAX_ACTIVATION_ATTEMPTS) {
+      if (activationAttempts >= MAX_ACTIVATION_ATTEMPTS) preloadState = "error";
+      return;
+    }
+    activationRetryTimer = window.setTimeout(() => {
+      activationRetryTimer = 0;
+      sendActivationIfReady();
+    }, ACTIVATION_RETRY_DELAY_MS);
+  }
+
   function sendActivationIfReady() {
     if (!frame || !frameReady || !activationRequested || !isOpen) return;
+    if (activationAttempts >= MAX_ACTIVATION_ATTEMPTS) return;
+    activationAttempts++;
     frame.contentWindow.postMessage({
       channel: "remotevm-support",
       version: 1,
       type: "ACTIVATE"
     }, supportOrigin);
+    scheduleActivationRetry();
   }
 
   function requestActivation() {
+    clearActivationRetry();
+    activationAttempts = 0;
     activationRequested = true;
     sendActivationIfReady();
   }
 
   function closeWidget() {
+    clearActivationRetry();
     if (frame) {
       frame.hidden = true;
       frame.setAttribute("aria-hidden", "true");
@@ -348,7 +381,15 @@
       sendActivationIfReady();
       return;
     }
-    if (data.type === "ACTIVATED") return;
+    if (data.type === "ACTIVATED") {
+      clearActivationRetry();
+      preloadState = "ready";
+      return;
+    }
+    if (data.type === "ACTIVATION_ERROR") {
+      scheduleActivationRetry();
+      return;
+    }
     if (data.type === "CLOSE") { closeWidget(); return; }
     if (data.type === "OPERATOR_MESSAGE" && Number.isSafeInteger(data.sequence) && data.sequence > 0 && !isOpen) {
       if (unreadSequences.has(data.sequence)) return;
