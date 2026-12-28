@@ -174,7 +174,7 @@ h1 span{color:var(--blue)}
  .stage-copy{padding:22px 5px}.footer-line{margin-top:22px;padding:15px 4px;gap:12px}
 }
 @media(max-height:700px) and (min-width:521px){
- .device-wrap{min-height:610px}.chat-window{height:590px}
+ .device-wrap{min-height:610px}.chat-window{height:min(590px,calc(100dvh - 126px));max-height:calc(100dvh - 126px)}
 }
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
