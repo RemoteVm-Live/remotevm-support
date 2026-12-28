@@ -308,6 +308,23 @@ a{color:inherit}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Northstar signature refinement — final cascade */
+.chat-head{min-height:76px;padding:11px 15px;display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr);align-items:center;gap:8px}
+.chat-identity{grid-column:3;grid-row:1;justify-self:end;display:flex;align-items:center;gap:10px;min-width:0}
+.new-chat{grid-column:2;grid-row:1;justify-self:center}
+.close-chat{grid-column:1;grid-row:1;justify-self:start}
+.chat-mode-wrap{padding:10px 13px 8px}
+.mode-caption{display:none}
+.mode-switch{gap:4px;padding:3px;border-radius:10px}
+.mode-button{min-height:36px;padding:5px 7px;gap:6px;border-radius:8px;font-size:9px}
+.mode-button svg{width:13px;height:13px}
+.mode-hint{min-height:20px;padding-top:6px;font-size:7px}
+.chat-footer{min-height:43px;padding:5px 12px;display:flex;align-items:center;justify-content:center;gap:9px;background:#fbfcfb}
+.chat-footer .social-link{width:29px;height:29px;border-radius:9px}
+.chat-footer .social-link svg{width:14px;height:14px}
+@media(max-width:560px){.chat-head{min-height:69px;padding:10px 12px}.chat-identity{gap:8px}.chat-avatar{width:39px;height:39px}.chat-brand-copy strong{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.northstar-eye{transition:none}.social-link,.new-chat{transition:none}}
 </style>
 </head>
 <body>
@@ -382,7 +399,7 @@ a{color:inherit}
 </div>
 
 <button class="launcher" id="launcher" type="button" aria-label="باز کردن گفتگوی پشتیبانی" aria-haspopup="dialog" aria-expanded="false" aria-controls="chat-window">
- <span class="northstar-avatar launcher-avatar avatar-track" data-northstar-avatar><svg viewBox="0 0 48 48" aria-hidden="true"><path class="northstar-halo" d="M24 3.5 28.8 17l42 7-13.2 4.8L24 44.5l-4.8-13.2L6 24l13.2-4.8L24 3.5Z" transform="translate(-2 0) scale(.96)"/><path class="northstar-core" d="M24 10.5 27.6 20.4 37.5 24l-9.9 3.6L24 37.5l-3.6-9.9L10.5 24l9.9-3.6L24 10.5Z"/><ellipse class="northstar-eye" cx="21" cy="23" rx="1.15" ry="1.7"/><ellipse class="northstar-eye" cx="27" cy="23" rx="1.15" ry="1.7"/><path class="northstar-smile" d="M21.5 28q2.5 2.1 5 0"/></svg></span>
+ <span class="northstar-avatar launcher-avatar avatar-track" data-northstar-avatar><svg viewBox="0 0 48 48" aria-hidden="true"><path class="northstar-halo" d="M24 3.5 29 17l13.5 5-13.5 5L24 40.5 19 27 5.5 22 19 17 24 3.5Z" transform="translate(-2 0) scale(.96)"/><path class="northstar-core" d="M24 10.5 27.6 20.4 37.5 24l-9.9 3.6L24 37.5l-3.6-9.9L10.5 24l9.9-3.6L24 10.5Z"/><ellipse class="northstar-eye" cx="21" cy="23" rx="1.15" ry="1.7"/><ellipse class="northstar-eye" cx="27" cy="23" rx="1.15" ry="1.7"/><path class="northstar-smile" d="M21.5 28q2.5 2.1 5 0"/></svg></span>
  <span class="launcher-label">گفتگو با پشتیبانی</span>
 </button>
 
