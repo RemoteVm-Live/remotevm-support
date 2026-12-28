@@ -300,6 +300,7 @@
     }
     const start = () => {
       idleCallbackId = 0;
+      preloadTimer = 0;
       if (!frame && !isOpen && preloadState === "idle" && document.visibilityState !== "hidden") {
         createFrame(false);
       }
