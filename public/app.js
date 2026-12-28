@@ -282,8 +282,11 @@
           renderSupportMessages(session.messages);
           connectHumanSocket();
         }
+        return true;
       } catch {
+        supportSessionPromise = null;
         setState("error", "راه‌اندازی نشست پشتیبانی انجام نشد.");
+        return false;
       }
     })();
     return supportSessionPromise;
@@ -544,7 +547,11 @@ let isConnectingSocket = false;
         data.version !== 1 ||
         data.type !== "ACTIVATE"
       ) return;
-      ensureSupportSession().finally(() => notifyParent("ACTIVATED"));
+      ensureSupportSession().then(activated => {
+        notifyParent(activated ? "ACTIVATED" : "ACTIVATION_ERROR");
+      }).catch(() => {
+        notifyParent("ACTIVATION_ERROR");
+      });
     });
   } else {
     ensureSupportSession();
